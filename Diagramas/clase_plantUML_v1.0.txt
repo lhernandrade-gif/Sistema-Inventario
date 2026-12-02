@@ -1,0 +1,289 @@
+@startuml
+title Diagrama de clases UML: control de inventario para bodegas
+
+top to bottom direction
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 75
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+' =========================================================
+' 1. CAPA DE PRESENTACIÓN
+' =========================================================
+package "Capa de presentación (Tkinter: ventana y vistas)" as L0 #E4EBF3 {
+  class AppInventario <<tkinter.Tk>> {
+    +iniciar()
+    +mostrarVista(nombre_vista)
+  }
+
+  class VistaProveedor <<tkinter.Frame>> {
+    +capturarProveedor()
+    +mostrarResultados()
+  }
+
+  class VistaProducto <<tkinter.Frame>> {
+    +capturarProducto()
+    +capturarCodigoBarra()
+    +mostrarResultados()
+  }
+
+  class VistaBodega <<tkinter.Frame>> {
+    +gestionarBodega()
+    +gestionarSeccion()
+    +mostrarResultados()
+  }
+
+  class VistaMovimientoStock <<tkinter.Frame>> {
+    +capturarMovimiento()
+    +mostrarStock()
+    +mostrarResultado()
+  }
+
+  class VistaTransferencia <<tkinter.Frame>> {
+    +capturarTransferencia()
+    +mostrarResultado()
+  }
+}
+
+' =========================================================
+' 2. CAPA DE APLICACIÓN
+' =========================================================
+package "Capa de aplicación (controladores)" as L1 #E3EEE9 {
+  class ControladorProveedor {
+    +gestionarProveedor()
+  }
+
+  class ControladorProducto {
+    +gestionarProducto()
+    +buscarYRegistrarPorCodigo(codigo_barra)
+    +calcularPrecios(producto_id, moneda_destino)
+  }
+
+  class ControladorBodega {
+    +gestionarBodega()
+    +gestionarSeccion()
+  }
+
+  class ControladorInventario {
+    +registrarEntrada(bodega_id, lista_items)
+    +registrarSalida(bodega_id, lista_items)
+    +registrarTransferencia(bodega_origen_id, bodega_destino_id, lista_items)
+    +registrarConciliacion(bodega_id, lista_items)
+    +consultarStock(filtros)
+  }
+}
+
+' =========================================================
+' 3. CAPA DE DOMINIO
+' =========================================================
+package "Capa de dominio (entidades del modelo ER)" as L2 #EFE7E8 {
+  class Proveedor {
+    -int id
+    -string nombre
+    -string contacto
+  }
+
+  class Producto_Proveedor {
+    -int id
+    -int producto_id
+    -int proveedor_id
+    -float costo
+    -string moneda
+  }
+
+  class Producto {
+    -int id
+    -string nombre
+    -string codigo_barra
+    -float precio
+  }
+
+  class Stock {
+    -int id
+    -int producto_id
+    -int seccion_bodega_id
+    -int cantidad
+    +aumentar(cantidad)
+    +disminuir(cantidad)
+    +conciliar(cantidad_real)
+  }
+
+  class SeccionBodega {
+    -int id
+    -int bodega_id
+    -string nombre
+  }
+
+  class Bodega {
+    -int id
+    -string nombre
+    -string ubicacion
+  }
+
+  class Detalle_MovimientoStock {
+    -int id
+    -int movimiento_id
+    -int stock_id
+    -int cantidad
+  }
+
+  class MovimientoStock {
+    -int id
+    -TipoMovimiento tipo_movimiento
+    -date fecha
+    -int origen_bodega_id
+    -int destino_bodega_id
+    +agregarDetalle(detalle)
+  }
+
+  enum TipoMovimiento <<enumeration>> {
+    ENTRADA
+    SALIDA
+    TRANSFERENCIA
+    CONCILIACION
+  }
+}
+
+' =========================================================
+' 4. CAPA DE INFRAESTRUCTURA
+' =========================================================
+package "Capa de infraestructura (repositorios CRUD, MySQL y APIs)" as L3 #E2EAEB {
+  class BaseDatos {
+    -string host
+    -string user
+    -string password
+    -string database
+    -conexion
+    +conectar()
+    +desconectar()
+    +ejecutarConsulta(sql, params)
+  }
+
+  abstract class BaseRepository <<abstract>> {
+    -BaseDatos db
+    +crear(entidad)
+    +leer(id)
+    +actualizar(entidad)
+    +eliminar(id)
+  }
+
+  class ProveedorRepository
+  class ProductoProveedorRepository {
+    +listarPorProducto(producto_id)
+  }
+  class ProductoRepository {
+    +buscarPorCodigoBarra(codigo_barra)
+  }
+  class SeccionBodegaRepository {
+    +listarPorBodega(bodega_id)
+  }
+  class BodegaRepository
+  class StockRepository {
+    +buscarPorProductoYSeccion(producto_id, seccion_id)
+  }
+  class MovimientoStockRepository {
+    +listarPorTipo(tipo)
+  }
+  class DetalleMovimientoRepository {
+    +listarPorMovimiento(movimiento_id)
+  }
+
+  class APIConsultaCodigoBarra {
+    +consultarCodigo(codigo_barra)
+  }
+
+  class APIConversorMoneda {
+    +convertirMoneda(monto, origen, destino)
+  }
+}
+
+' =========================================================
+' 5. SISTEMAS EXTERNOS
+' =========================================================
+package "Sistemas externos" as L4 #ECEEF0 {
+  class MySQL <<externo>>
+  class API_CodigoBarra_Externa <<externo>>
+  class API_Moneda_Externa <<externo>>
+}
+
+' =========================================================
+' RELACIONES
+' =========================================================
+
+' Presentación (composición)
+AppInventario *-- VistaProveedor
+AppInventario *-- VistaProducto
+AppInventario *-- VistaBodega
+AppInventario *-- VistaMovimientoStock
+AppInventario *-- VistaTransferencia
+
+' Presentación -> Aplicación (dependencia)
+VistaProveedor ..> ControladorProveedor
+VistaProducto ..> ControladorProducto
+VistaBodega ..> ControladorBodega
+VistaMovimientoStock ..> ControladorInventario
+VistaTransferencia ..> ControladorInventario
+
+' Aplicación -> Dominio (dependencia)
+ControladorProveedor ..> Proveedor
+ControladorProducto ..> Producto
+ControladorProducto ..> Producto_Proveedor
+ControladorBodega ..> Bodega
+ControladorBodega ..> SeccionBodega
+ControladorInventario ..> Stock
+ControladorInventario ..> MovimientoStock
+ControladorInventario ..> Detalle_MovimientoStock
+
+' Aplicación -> Infraestructura (dependencia)
+ControladorProveedor ..> ProveedorRepository
+ControladorProducto ..> ProductoRepository
+ControladorProducto ..> ProductoProveedorRepository
+ControladorProducto ..> APIConsultaCodigoBarra
+ControladorProducto ..> APIConversorMoneda
+ControladorBodega ..> BodegaRepository
+ControladorBodega ..> SeccionBodegaRepository
+ControladorInventario ..> StockRepository
+ControladorInventario ..> MovimientoStockRepository
+ControladorInventario ..> DetalleMovimientoRepository
+
+' Dominio (asociaciones y dependencia)
+Proveedor "1" --> "0..*" Producto_Proveedor
+Producto "1" --> "0..*" Producto_Proveedor
+Producto "1" --> "0..*" Stock
+Bodega "1" --> "0..*" SeccionBodega
+SeccionBodega "1" --> "0..*" Stock
+Stock "1" --> "0..*" Detalle_MovimientoStock
+MovimientoStock "1" --> "1..*" Detalle_MovimientoStock
+Bodega "0..1" --> "0..*" MovimientoStock : origen
+Bodega "0..1" --> "0..*" MovimientoStock : destino
+MovimientoStock ..> TipoMovimiento
+
+' Infraestructura (agregación y herencia)
+BaseRepository o-- BaseDatos : agregación
+BaseRepository <|-- ProveedorRepository
+BaseRepository <|-- ProductoProveedorRepository
+BaseRepository <|-- ProductoRepository
+BaseRepository <|-- SeccionBodegaRepository
+BaseRepository <|-- BodegaRepository
+BaseRepository <|-- StockRepository
+BaseRepository <|-- MovimientoStockRepository
+BaseRepository <|-- DetalleMovimientoRepository
+
+' Infraestructura -> Dominio (dependencia)
+ProveedorRepository ..> Proveedor
+ProductoProveedorRepository ..> Producto_Proveedor
+ProductoRepository ..> Producto
+SeccionBodegaRepository ..> SeccionBodega
+BodegaRepository ..> Bodega
+StockRepository ..> Stock
+MovimientoStockRepository ..> MovimientoStock
+DetalleMovimientoRepository ..> Detalle_MovimientoStock
+
+' Infraestructura -> Sistemas externos (dependencia)
+BaseDatos ..> MySQL : conecta
+APIConsultaCodigoBarra ..> API_CodigoBarra_Externa : consume HTTP
+APIConversorMoneda ..> API_Moneda_Externa : consume HTTP
+@enduml
