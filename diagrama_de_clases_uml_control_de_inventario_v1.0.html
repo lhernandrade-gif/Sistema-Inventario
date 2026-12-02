@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Diagrama de clases UML – Control de inventario para bodegas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+  <style>
+    :root {
+      --bg: #f3f5f7;
+      --surface: #ffffff;
+      --fg: #26323d;
+      --mu: #637282;
+      --border: #d5dde5;
+      --bx: #fbfcfd;
+      --ed: #64788c;
+      --ed-out: #2563eb;
+      --ed-in: #059669;
+      /* Capas */
+      --l0f: #e4ebf3; --l0s: #a9bbcf; --l0h: #cfdcea;
+      --l1f: #e3eee9; --l1s: #a5c0b3; --l1h: #cde0d6;
+      --l2f: #efe7e8; --l2s: #cdb0b4; --l2h: #e3d2d4;
+      --l3f: #e2eaeb; --l3s: #a4bdc2; --l3h: #cbdadd;
+      --l4f: #eceef0; --l4s: #b9c0c7; --l4h: #dde1e5;
+      --sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+      color-scheme: light dark;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #14191e;
+        --surface: #1b2229;
+        --fg: #e3e8ed;
+        --mu: #93a1af;
+        --border: #2c3742;
+        --bx: #1b2128;
+        --ed: #8ca0b5;
+        --ed-out: #60a5fa;
+        --ed-in: #34d399;
+        --l0f: #1f2a35; --l0s: #40566d; --l0h: #2c3e50;
+        --l1f: #1e2b26; --l1s: #3d5a4e; --l1h: #2a4037;
+        --l2f: #2c2224; --l2s: #5c4448; --l2h: #432f32;
+        --l3f: #1d2a2c; --l3s: #3c5a60; --l3h: #2a4246;
+        --l4f: #232629; --l4s: #474e55; --l4h: #32373c;
+        color-scheme: dark;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #14191e;
+      --surface: #1b2229;
+      --fg: #e3e8ed;
+      --mu: #93a1af;
+      --border: #2c3742;
+      --bx: #1b2128;
+      --ed: #8ca0b5;
+      --ed-out: #60a5fa;
+      --ed-in: #34d399;
+      --l0f: #1f2a35; --l0s: #40566d; --l0h: #2c3e50;
+      --l1f: #1e2b26; --l1s: #3d5a4e; --l1h: #2a4037;
+      --l2f: #2c2224; --l2s: #5c4448; --l2h: #432f32;
+      --l3f: #1d2a2c; --l3s: #3c5a60; --l3h: #2a4246;
+      --l4f: #232629; --l4s: #474e55; --l4h: #32373c;
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--sans);
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Barra superior compacta */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 20;
+      flex-shrink: 0;
+    }
+
+    .topbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+    }
+
+    .title-block h1 {
+      font-size: 1.08rem;
+      font-weight: 600;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+
+    .title-block p {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--mu);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--sans);
+      font-size: 0.78rem;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .btn:hover {
+      border-color: var(--ed);
+      background: var(--surface);
+    }
+
+    .btn-group {
+      display: inline-flex;
+      border-radius: 7px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .btn-group .btn {
+      border: none;
+      border-radius: 0;
+      border-right: 1px solid var(--border);
+    }
+
+    .btn-group .btn:last-child {
+      border-right: none;
+    }
+
+    /* Filtros y leyenda */
+    .filters-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 18px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chips-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--mu);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-right: 2px;
+    }
+
+    .chip {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--mu);
+      font-family: var(--sans);
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .chip .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.5;
+    }
+
+    .chip.active {
+      background: var(--l0f);
+      border-color: var(--l0s);
+      color: var(--fg);
+    }
+
+    .chip.active .dot {
+      opacity: 1;
+      background: var(--ed-out);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 14px;
+      font-size: 0.75rem;
+      color: var(--mu);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .legend-item path {
+      fill: none;
+      stroke: var(--ed);
+      stroke-width: 1.4;
+    }
+
+    .legend-item .ds {
+      stroke-dasharray: 4 3;
+    }
+
+    /* Contenedor del lienzo */
+    .viewport {
+      flex: 1;
+      overflow: auto;
+      position: relative;
+      padding: 18px;
+      cursor: grab;
+    }
+
+    .viewport:active {
+      cursor: grabbing;
+    }
+
+    #canvas-wrap {
+      transform-origin: top left;
+      display: inline-block;
+      transition: transform 0.12s ease-out;
+    }
+
+    #diagram {
+      display: block;
+      user-select: none;
+    }
+
+    /* Estilos SVG */
+    .l0 { --bf: var(--l0f); --bs: var(--l0s); --hf: var(--l0h); }
+    .l1 { --bf: var(--l1f); --bs: var(--l1s); --hf: var(--l1h); }
+    .l2 { --bf: var(--l2f); --bs: var(--l2s); --hf: var(--l2h); }
+    .l3 { --bf: var(--l3f); --bs: var(--l3s); --hf: var(--l3h); }
+    .l4 { --bf: var(--l4f); --bs: var(--l4s); --hf: var(--l4h); }
+
+    .band {
+      fill: var(--bf);
+      stroke: var(--bs);
+      stroke-width: 1.2;
+    }
+
+    .band-title {
+      font: 600 14px var(--sans);
+      fill: var(--fg);
+    }
+
+    .band-desc {
+      font: 400 12px var(--sans);
+      fill: var(--mu);
+    }
+
+    .cls {
+      cursor: pointer;
+      transition: opacity 0.16s ease;
+    }
+
+    .cls:focus { outline: none; }
+    .cls:focus-visible .bx {
+      stroke: var(--ed-out);
+      stroke-width: 2.2;
+    }
+
+    .bx {
+      fill: var(--bx);
+      stroke: var(--bs);
+      stroke-width: 1.4;
+      transition: stroke 0.15s, stroke-width 0.15s;
+    }
+
+    .hd { fill: var(--hf); }
+    .sep { stroke: var(--bs); stroke-width: 1; }
+    .nm { font: 600 13px var(--sans); fill: var(--fg); text-anchor: middle; }
+    .st { font: italic 400 10.5px var(--sans); fill: var(--mu); text-anchor: middle; }
+    .mo { font: 400 11px var(--mono); fill: var(--fg); }
+
+    /* Conectores ortogonales con halo */
+    .edge {
+      transition: opacity 0.16s ease;
+    }
+
+    .edge.hidden-group {
+      display: none;
+    }
+
+    .edge .halo {
+      fill: none;
+      stroke: var(--bg);
+      stroke-width: 5.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.85;
+    }
+
+    .edge .line {
+      fill: none;
+      stroke: var(--ed);
+      stroke-width: 1.45;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.82;
+      transition: stroke 0.15s, stroke-width 0.15s, opacity 0.15s;
+    }
+
+    .edge .line.ds {
+      stroke-dasharray: 5 4;
+    }
+
+    .edge .lbl-bg {
+      fill: var(--bg);
+      opacity: 0.92;
+    }
+
+    .edge text {
+      font: italic 500 10.5px var(--sans);
+      fill: var(--mu);
+      paint-order: stroke;
+      stroke: var(--bg);
+      stroke-width: 4px;
+      stroke-linejoin: round;
+    }
+
+    .mk { fill: none; stroke: var(--ed); stroke-width: 1.4; }
+    .mk.fl { fill: var(--ed); }
+    .mk.hl { fill: var(--bx); }
+
+    .mk-out { fill: none; stroke: var(--ed-out); stroke-width: 1.6; }
+    .mk-out.fl { fill: var(--ed-out); }
+    .mk-out.hl { fill: var(--bx); }
+
+    .mk-in { fill: none; stroke: var(--ed-in); stroke-width: 1.6; }
+    .mk-in.fl { fill: var(--ed-in); }
+    .mk-in.hl { fill: var(--bx); }
+
+    /* Estado de resaltado interactivo */
+    svg.focused .edge { opacity: 0.08; }
+    svg.focused .cls { opacity: 0.28; }
+    svg.focused .cls.on { opacity: 1; }
+    svg.focused .cls.selected .bx {
+      stroke: var(--ed-out);
+      stroke-width: 2.2;
+    }
+
+    svg.focused .edge.on-out { opacity: 1; }
+    svg.focused .edge.on-out .line {
+      stroke: var(--ed-out);
+      stroke-width: 2.2;
+      opacity: 1;
+    }
+    svg.focused .edge.on-out text { fill: var(--ed-out); font-weight: 600; }
+
+    svg.focused .edge.on-in { opacity: 1; }
+    svg.focused .edge.on-in .line {
+      stroke: var(--ed-in);
+      stroke-width: 2.2;
+      opacity: 1;
+    }
+    svg.focused .edge.on-in text { fill: var(--ed-in); font-weight: 600; }
+
+    /* Indicador flotante de selección */
+    .status-pill {
+      position: fixed;
+      bottom: 14px;
+      right: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.78rem;
+      color: var(--fg);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+      display: none;
+      align-items: center;
+      gap: 10px;
+      z-index: 30;
+    }
+
+    .status-pill.visible {
+      display: inline-flex;
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.74rem;
+    }
+
+    .pill-dot-out { width: 8px; height: 8px; border-radius: 50%; background: var(--ed-out); }
+    .pill-dot-in { width: 8px; height: 8px; border-radius: 50%; background: var(--ed-in); }
+  </style>
+</head>
+<body>
+  <!-- Barra de herramientas superior -->
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="title-block">
+        <h1>Diagrama de clases UML: control de inventario para bodegas</h1>
+        <p>Arquitectura de 5 capas alineada por columnas con enrutamiento ortogonal y carriles dedicados. Pasa el cursor o haz clic en una clase para inspeccionar sus relaciones.</p>
+      </div>
+      <div class="controls">
+        <div class="btn-group" aria-label="Controles de zoom">
+          <button class="btn" id="btn-zoom-out" title="Alejar">−</button>
+          <button class="btn" id="btn-zoom-fit" title="Ajustar a la pantalla">Ajustar</button>
+          <button class="btn" id="btn-zoom-in" title="Acercar">+</button>
+        </div>
+        <button class="btn" id="btn-theme" title="Cambiar tema claro/oscuro">Tema</button>
+        <button class="btn" id="btn-export" title="Descargar diagrama en formato SVG">Descargar SVG</button>
+      </div>
+    </div>
+
+    <div class="filters-legend">
+      <div class="chips" role="group" aria-label="Filtros por grupo de conectores">
+        <span class="chips-label">Conectores:</span>
+        <button class="chip active" data-group="presentacion"><span class="dot"></span>Presentación</button>
+        <button class="chip active" data-group="app-dom"><span class="dot"></span>App → Dominio</button>
+        <button class="chip active" data-group="app-inf"><span class="dot"></span>App → Infra</button>
+        <button class="chip active" data-group="dominio"><span class="dot"></span>Dominio</button>
+        <button class="chip active" data-group="inf-dom"><span class="dot"></span>Infra → Dominio</button>
+        <button class="chip active" data-group="herencia-ext"><span class="dot"></span>Herencia y Externos</button>
+      </div>
+
+      <div class="legend" aria-label="Leyenda UML">
+        <span class="legend-item">
+          <svg width="34" height="12"><path d="M10 6H32"/><polygon points="2,6 6,3 10,6 6,9" fill="var(--ed)" stroke="var(--ed)" stroke-width="1"/></svg>
+          composición
+        </span>
+        <span class="legend-item">
+          <svg width="34" height="12"><path d="M10 6H32"/><polygon points="2,6 6,3 10,6 6,9" fill="var(--bx)" stroke="var(--ed)" stroke-width="1.2"/></svg>
+          agregación
+        </span>
+        <span class="legend-item">
+          <svg width="34" height="12"><path d="M11 6H32"/><polygon points="2,6 11,2 11,10" fill="var(--bx)" stroke="var(--ed)" stroke-width="1.2"/></svg>
+          herencia
+        </span>
+        <span class="legend-item">
+          <svg width="34" height="12"><path d="M2 6H31"/><path d="M25 2L31 6L25 10"/></svg>
+          asociación
+        </span>
+        <span class="legend-item">
+          <svg width="34" height="12"><path class="ds" d="M2 6H31"/><path d="M25 2L31 6L25 10"/></svg>
+          dependencia
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Lienzo SVG -->
+  <main class="viewport" id="viewport">
+    <div id="canvas-wrap">
+      <svg id="diagram" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama de clases UML del sistema de inventario"></svg>
+    </div>
+  </main>
+
+  <!-- Indicador de clase seleccionada -->
+  <div class="status-pill" id="status-pill">
+    <strong id="status-name"></strong>
+    <span class="pill-badge"><span class="pill-dot-out"></span> Salientes</span>
+    <span class="pill-badge"><span class="pill-dot-in"></span> Entrantes</span>
+    <button class="btn" id="btn-clear-pin" style="padding:2px 8px;font-size:0.72rem;">Limpiar (Esc)</button>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+
+      /* =====================================================================
+       * 1. DEFINICIÓN EXACTA DE LAS 5 CAPAS Y 34 CLASES
+       * ===================================================================== */
+      const LAYERS = [
+        { id: 'l0', y: 18,   h: 294, title: 'Capa de presentación',    desc: 'Tkinter: ventana y vistas' },
+        { id: 'l1', y: 368,  h: 192, title: 'Capa de aplicación',      desc: 'controladores' },
+        { id: 'l2', y: 632,  h: 492, title: 'Capa de dominio',         desc: 'entidades del modelo ER' },
+        { id: 'l3', y: 1218, h: 468, title: 'Capa de infraestructura', desc: 'repositorios (CRUD), MySQL y APIs' },
+        { id: 'l4', y: 1756, h: 126, title: 'Sistemas externos',       desc: '' }
+      ];
+
+      /* Posicionamiento alineado por 4 columnas verticales + gutters dedicados */
+      const CLASSES = [
+        // --- CAPA 0: PRESENTACIÓN ---
+        {
+          id: 'AppInventario', layer: 'l0', x: 960, y: 58, w: 220,
+          stereo: '«tkinter.Tk»', attrs: [],
+          methods: ['+iniciar()', '+mostrarVista(nombre_vista)']
+        },
+        {
+          id: 'VistaProveedor', layer: 'l0', x: 74, y: 192, w: 204,
+          stereo: '«tkinter.Frame»', attrs: [],
+          methods: ['+capturarProveedor()', '+mostrarResultados()']
+        },
+        {
+          id: 'VistaProducto', layer: 'l0', x: 460, y: 192, w: 210,
+          stereo: '«tkinter.Frame»', attrs: [],
+          methods: ['+capturarProducto()', '+capturarCodigoBarra()', '+mostrarResultados()']
+        },
+        {
+          id: 'VistaMovimientoStock', layer: 'l0', x: 950, y: 192, w: 216,
+          stereo: '«tkinter.Frame»', attrs: [],
+          methods: ['+capturarMovimiento()', '+mostrarStock()', '+mostrarResultado()']
+        },
+        {
+          id: 'VistaTransferencia', layer: 'l0', x: 1210, y: 192, w: 214,
+          stereo: '«tkinter.Frame»', attrs: [],
+          methods: ['+capturarTransferencia()', '+mostrarResultado()']
+        },
+        {
+          id: 'VistaBodega', layer: 'l0', x: 1906, y: 192, w: 204,
+          stereo: '«tkinter.Frame»', attrs: [],
+          methods: ['+gestionarBodega()', '+gestionarSeccion()', '+mostrarResultados()']
+        },
+
+        // --- CAPA 1: APLICACIÓN ---
+        {
+          id: 'ControladorProveedor', layer: 'l1', x: 74, y: 416, w: 204,
+          stereo: '', attrs: [],
+          methods: ['+gestionarProveedor()']
+        },
+        {
+          id: 'ControladorProducto', layer: 'l1', x: 392, y: 416, w: 344,
+          stereo: '', attrs: [],
+          methods: ['+gestionarProducto()', '+buscarYRegistrarPorCodigo(codigo_barra)', '+calcularPrecios(producto_id, moneda_destino)']
+        },
+        {
+          id: 'ControladorInventario', layer: 'l1', x: 938, y: 416, w: 506,
+          stereo: '', attrs: [],
+          methods: [
+            '+registrarEntrada(bodega_id, lista_items)',
+            '+registrarSalida(bodega_id, lista_items)',
+            '+registrarTransferencia(bodega_origen_id, bodega_destino_id, lista_items)',
+            '+registrarConciliacion(bodega_id, lista_items)',
+            '+consultarStock(filtros)'
+          ]
+        },
+        {
+          id: 'ControladorBodega', layer: 'l1', x: 1906, y: 416, w: 204,
+          stereo: '', attrs: [],
+          methods: ['+gestionarBodega()', '+gestionarSeccion()']
+        },
+
+        // --- CAPA 2: DOMINIO (Fila superior) ---
+        {
+          id: 'Proveedor', layer: 'l2', x: 74, y: 690, w: 204,
+          stereo: '',
+          attrs: ['-int id', '-string nombre', '-string contacto'],
+          methods: []
+        },
+        {
+          id: 'Producto_Proveedor', layer: 'l2', x: 348, y: 690, w: 200,
+          stereo: '',
+          attrs: ['-int id', '-int producto_id', '-int proveedor_id', '-float costo', '-string moneda'],
+          methods: []
+        },
+        {
+          id: 'Producto', layer: 'l2', x: 604, y: 690, w: 206,
+          stereo: '',
+          attrs: ['-int id', '-string nombre', '-string codigo_barra', '-float precio'],
+          methods: []
+        },
+        {
+          id: 'Stock', layer: 'l2', x: 938, y: 690, w: 224,
+          stereo: '',
+          attrs: ['-int id', '-int producto_id', '-int seccion_bodega_id', '-int cantidad'],
+          methods: ['+aumentar(cantidad)', '+disminuir(cantidad)', '+conciliar(cantidad_real)']
+        },
+        {
+          id: 'SeccionBodega', layer: 'l2', x: 1796, y: 690, w: 200,
+          stereo: '',
+          attrs: ['-int id', '-int bodega_id', '-string nombre'],
+          methods: []
+        },
+        {
+          id: 'Bodega', layer: 'l2', x: 2048, y: 690, w: 196,
+          stereo: '',
+          attrs: ['-int id', '-string nombre', '-string ubicacion'],
+          methods: []
+        },
+
+        // --- CAPA 2: DOMINIO (Fila inferior) ---
+        {
+          id: 'Detalle_MovimientoStock', layer: 'l2', x: 938, y: 940, w: 234,
+          stereo: '',
+          attrs: ['-int id', '-int movimiento_id', '-int stock_id', '-int cantidad'],
+          methods: []
+        },
+        {
+          id: 'MovimientoStock', layer: 'l2', x: 1236, y: 940, w: 244,
+          stereo: '',
+          attrs: ['-int id', '-TipoMovimiento tipo_movimiento', '-date fecha', '-int origen_bodega_id', '-int destino_bodega_id'],
+          methods: ['+agregarDetalle(detalle)']
+        },
+        {
+          id: 'TipoMovimiento', layer: 'l2', x: 1528, y: 940, w: 174,
+          stereo: '«enumeration»',
+          attrs: ['ENTRADA', 'SALIDA', 'TRANSFERENCIA', 'CONCILIACION'],
+          methods: []
+        },
+
+        // --- CAPA 3: INFRAESTRUCTURA (Fila superior: 8 Repositorios concretos) ---
+        {
+          id: 'ProveedorRepositorio', layer: 'l3', x: 74, y: 1278, w: 204,
+          stereo: '', attrs: [], methods: []
+        },
+        {
+          id: 'ProductoProveedorRepositorio', layer: 'l3', x: 316, y: 1278, w: 256,
+          stereo: '', attrs: [], methods: ['+listarPorProducto(producto_id)']
+        },
+        {
+          id: 'ProductoRepositorio', layer: 'l3', x: 598, y: 1278, w: 266,
+          stereo: '', attrs: [], methods: ['+buscarPorCodigoBarra(codigo_barra)']
+        },
+        {
+          id: 'StockRepositorio', layer: 'l3', x: 894, y: 1278, w: 356,
+          stereo: '', attrs: [], methods: ['+buscarPorProductoYSeccion(producto_id, seccion_id)']
+        },
+        {
+          id: 'DetalleMovimientoRepositorio', layer: 'l3', x: 1272, y: 1278, w: 262,
+          stereo: '', attrs: [], methods: ['+listarPorMovimiento(movimiento_id)']
+        },
+        {
+          id: 'MovimientoStockRepositorio', layer: 'l3', x: 1556, y: 1278, w: 214,
+          stereo: '', attrs: [], methods: ['+listarPorTipo(tipo)']
+        },
+        {
+          id: 'SeccionBodegaRepositorio', layer: 'l3', x: 1796, y: 1278, w: 226,
+          stereo: '', attrs: [], methods: ['+listarPorBodega(bodega_id)']
+        },
+        {
+          id: 'BodegaRepositorio', layer: 'l3', x: 2048, y: 1278, w: 196,
+          stereo: '', attrs: [], methods: []
+        },
+
+        // --- CAPA 3: INFRAESTRUCTURA (Fila inferior: BaseDatos, BaseRepositorio, APIs) ---
+        {
+          id: 'BaseDatos', layer: 'l3', x: 430, y: 1476, w: 238,
+          stereo: '',
+          attrs: ['-string host', '-string user', '-string password', '-string database', '-conexion'],
+          methods: ['+conectar()', '+desconectar()', '+ejecutarConsulta(sql, params)']
+        },
+        {
+          id: 'BaseRepositorio', layer: 'l3', x: 820, y: 1476, w: 204,
+          stereo: '«abstract»',
+          attrs: ['-BaseDatos db'],
+          methods: ['+crear(entidad)', '+leer(id)', '+actualizar(entidad)', '+eliminar(id)']
+        },
+        {
+          id: 'APIConsultaCodigoBarra', layer: 'l3', x: 1330, y: 1528, w: 244,
+          stereo: '', attrs: [],
+          methods: ['+consultarCodigo(codigo_barra)']
+        },
+        {
+          id: 'APIConversorMoneda', layer: 'l3', x: 1648, y: 1528, w: 304,
+          stereo: '', attrs: [],
+          methods: ['+convertirMoneda(monto, origen, destino)']
+        },
+
+        // --- CAPA 4: SISTEMAS EXTERNOS ---
+        {
+          id: 'MySQL', layer: 'l4', x: 454, y: 1806, w: 190,
+          stereo: '«externo»', attrs: [], methods: []
+        },
+        {
+          id: 'API_CodigoBarra_Externa', layer: 'l4', x: 1336, y: 1806, w: 232,
+          stereo: '«externo»', attrs: [], methods: []
+        },
+        {
+          id: 'API_Moneda_Externa', layer: 'l4', x: 1700, y: 1806, w: 200,
+          stereo: '«externo»', attrs: [], methods: []
+        }
+      ];
+
+      /* Cálculo automático de altura de cada caja */
+      const classMap = {};
+      CLASSES.forEach(c => {
+        const headerH = c.stereo ? 46 : 32;
+        const attrsH = c.attrs.length ? (c.attrs.length * 16 + 14) : 0;
+        const methodsH = c.methods.length ? (c.methods.length * 16 + 14) : 0;
+        c.headerH = headerH;
+        c.attrsH = attrsH;
+        c.h = Math.max(headerH + attrsH + methodsH, headerH + 6);
+        c.cx = c.x + c.w / 2;
+        c.cy = c.y + c.h / 2;
+        c.bottom = c.y + c.h;
+        c.right = c.x + c.w;
+        classMap[c.id] = c;
+      });
+
+      const SVG_W = 2360;
+      const SVG_H = 1904;
+
+      /* =====================================================================
+       * 2. UTILIDADES DE ENRUTAMIENTO ORTOGONAL CON ESQUINAS REDONDEADAS
+       * ===================================================================== */
+      function buildOrthoPath(points, radius = 6) {
+        // Eliminar puntos colineales o duplicados consecutivos
+        const pts = [];
+        for (const p of points) {
+          if (!pts.length || Math.hypot(p[0] - pts[pts.length - 1][0], p[1] - pts[pts.length - 1][1]) > 0.5) {
+            pts.push(p);
+          }
+        }
+        if (pts.length < 2) return '';
+        let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+        for (let i = 1; i < pts.length - 1; i++) {
+          const prev = pts[i - 1];
+          const curr = pts[i];
+          const next = pts[i + 1];
+          const v1x = curr[0] - prev[0], v1y = curr[1] - prev[1];
+          const v2x = next[0] - curr[0], v2y = next[1] - curr[1];
+          const len1 = Math.hypot(v1x, v1y);
+          const len2 = Math.hypot(v2x, v2y);
+          const r = Math.min(radius, len1 / 2, len2 / 2);
+          if (r < 0.5) {
+            d += ` L ${curr[0].toFixed(1)} ${curr[1].toFixed(1)}`;
+            continue;
+          }
+          const p1x = curr[0] - (v1x / len1) * r;
+          const p1y = curr[1] - (v1y / len1) * r;
+          const p2x = curr[0] + (v2x / len2) * r;
+          const p2y = curr[1] + (v2y / len2) * r;
+          d += ` L ${p1x.toFixed(1)} ${p1y.toFixed(1)} Q ${curr[0].toFixed(1)} ${curr[1].toFixed(1)} ${p2x.toFixed(1)} ${p2y.toFixed(1)}`;
+        }
+        const last = pts[pts.length - 1];
+        d += ` L ${last[0].toFixed(1)} ${last[1].toFixed(1)}`;
+        return d;
+      }
+
+      /* Atajos para obtener puntos de anclaje en cajas */
+      const topOf = (id, dx = 0) => [classMap[id].cx + dx, classMap[id].y];
+      const botOf = (id, dx = 0) => [classMap[id].cx + dx, classMap[id].bottom];
+      const leftOf = (id, dy = 0) => [classMap[id].x, classMap[id].cy + dy];
+      const rightOf = (id, dy = 0) => [classMap[id].right, classMap[id].cy + dy];
+
+      /* =====================================================================
+       * 3. DEFINICIÓN DE LAS 58 RELACIONES CON CARRILES DEDICADOS
+       * ===================================================================== */
+      const EDGES = [];
+
+      function addEdge(cfg) {
+        EDGES.push(cfg);
+      }
+
+      // --- 1. COMPOSICIÓN: AppInventario *-- 5 Vistas (Bus horizontal único y=168) ---
+      const busCompY = 168;
+      ['VistaProveedor', 'VistaProducto', 'VistaMovimientoStock', 'VistaTransferencia', 'VistaBodega'].forEach(v => {
+        const s = botOf('AppInventario');
+        const t = topOf(v);
+        addEdge({
+          s: 'AppInventario', d: v, group: 'presentacion',
+          dashed: false, startMarker: 'diaf', endMarker: null,
+          pts: [s, [s[0], busCompY], [t[0], busCompY], t]
+        });
+      });
+
+      // --- 2. PRESENTACIÓN -> APLICACIÓN (Dependencias punteadas) ---
+      [
+        { s: 'VistaProveedor',       d: 'ControladorProveedor',  dxS: 0, dxD: 0,   y: 340 },
+        { s: 'VistaProducto',        d: 'ControladorProducto',   dxS: 0, dxD: 0,   y: 340 },
+        { s: 'VistaMovimientoStock', d: 'ControladorInventario', dxS: 0, dxD: -120, y: 340 },
+        { s: 'VistaTransferencia',   d: 'ControladorInventario', dxS: 0, dxD: 120,  y: 340 },
+        { s: 'VistaBodega',          d: 'ControladorBodega',     dxS: 0, dxD: 0,   y: 340 }
+      ].forEach(r => {
+        const p1 = botOf(r.s, r.dxS), p2 = topOf(r.d, r.dxD);
+        addEdge({
+          s: r.s, d: r.d, group: 'presentacion',
+          dashed: true, endMarker: 'arrow',
+          pts: [p1, [p1[0], r.y], [p2[0], r.y], p2]
+        });
+      });
+
+      // --- 3. APLICACIÓN -> DOMINIO (Dependencias punteadas, carriles y=580..624) ---
+      // ControladorProveedor -> Proveedor
+      addEdge({
+        s: 'ControladorProveedor', d: 'Proveedor', group: 'app-dom', dashed: true, endMarker: 'arrow',
+        pts: [botOf('ControladorProveedor', -16), topOf('Proveedor', -16)]
+      });
+      // ControladorProducto -> Producto_Proveedor, Producto
+      {
+        const p1 = botOf('ControladorProducto', -45), p2 = topOf('Producto_Proveedor', 0);
+        addEdge({ s: 'ControladorProducto', d: 'Producto_Proveedor', group: 'app-dom', dashed: true, endMarker: 'arrow',
+          pts: [p1, [p1[0], 594], [p2[0], 594], p2] });
+      }
+      {
+        const p1 = botOf('ControladorProducto', 45), p2 = topOf('Producto', 0);
+        addEdge({ s: 'ControladorProducto', d: 'Producto', group: 'app-dom', dashed: true, endMarker: 'arrow',
+          pts: [p1, [p1[0], 594], [p2[0], 594], p2] });
+      }
+      // ControladorInventario -> Stock, Detalle_MovimientoStock, MovimientoStock
+      {
+        const p1 = botOf('ControladorInventario', -130), p2 = topOf('Stock', 0);
+        addEdge({ s: 'ControladorInventario', d: 'Stock', group: 'app-dom', dashed: true, endMarker: 'arrow',
+          pts: [p1, [p1[0], 594], [p2[0], 594], p2] });
+      }
+      {
+        // Baja por el canal entre Stock (right=1162) y MovimientoStock (x=1236) -> x=1192
+        const p1 = botOf('ControladorInventario', 0), p2 = topOf('Detalle_MovimientoStock', 40);
+        addEdge({ s: 'ControladorInventario', d: 'Detalle_MovimientoStock', group: 'app-dom', dashed: true, endMarker: 'arrow',
+          pts: [p1, [p1[0], 594], [1192, 594], [1192, 912], [p2[0], 912], p2] });
+      }
+      {
+        const p1 = botOf('ControladorInventario', 120), p2 = topOf('MovimientoStock', -30);
+        addEdge({ s: 'ControladorInventario', d: 'MovimientoStock', group: 'app-dom', dashed: true, endMarker: 'arrow',
+          pts: [p1, [p1[0], 606], [p2[0], 606], p2] });
+      }
+      // ControladorBodega -> SeccionBodega, Bodega
+      {
+        const p1 = botOf('ControladorBodega', -32), p2 = topOf('SeccionBodega', 0);
+        addEdge({ s: 'ControladorBodega', d: 'SeccionBodega', group: 'app-dom', dashed: true, endMarker: 'arrow',
+          pts: [p1, [p1[0], 594], [p2[0], 594], p2] });
+      }
+      {
+        const p1 = botOf('ControladorBodega', 32), p2 = topOf('Bodega', 0);
+        addEdge({ s: 'ControladorBodega', d: 'Bodega', group: 'app-dom', dashed: true, endMarker: 'arrow',
+          pts: [p1, [p1[0], 594], [p2[0], 594], p2] });
+      }
+
+      // --- 4. APLICACIÓN -> INFRAESTRUCTURA (Viajan por canales verticales dedicados / gutters) ---
+      // Gutter 0 (x=42): ControladorProveedor -> ProveedorRepositorio
+      {
+        const p1 = botOf('ControladorProveedor', -64), p2 = topOf('ProveedorRepositorio', -64);
+        addEdge({ s: 'ControladorProveedor', d: 'ProveedorRepositorio', group: 'app-inf', dashed: true, endMarker: 'arrow',
+          pts: [p1, [p1[0], 574], [42, 574], [42, 1244], [p2[0], 1244], p2] });
+      }
+      // Gutter 1 (x=306): ControladorProducto -> ProductoProveedorRepositorio
+      {
+        const p1 = botOf('ControladorProducto', -120), p2 = topOf('ProductoProveedorRepositorio', -60);
+        addEdge({ s: 'ControladorProducto', d: 'ProductoProveedorRepositorio', group: 'app-inf', dashed: true, endMarker: 'arrow',
+          pts: [p1, [p1[0], 576], [306, 576], [306, 1244], [p2[0], 1244], p2] });
+      }
+      // Gutter 2 (x=844, 860, 876): ControladorProducto -> ProductoRepositorio, APIConsultaCodigoBarra, APIConversorMoneda
+      {
+        const p1 = botOf('ControladorProducto', 100), p2 = topOf('ProductoRepositorio', 50);
+        addEdge({ s: 'ControladorProducto', d: 'ProductoRepositorio', group: 'app-inf', dashed: true, endMarker: 'arrow',
+          pts: [p1, [p1[0], 576], [844, 576], [844, 1244], [p2[0], 1244], p2] });
+      }
+      {
+        const p1 = botOf('ControladorProducto', 124), p2 = topOf('APIConsultaCodigoBarra', -20);
+        addEdge({ s: 'ControladorProducto', d: 'APIConsultaCodigoBarra', group: 'app-inf', dashed: true, endMarker: 'arrow',
+          pts: [p1, [p1[0], 564], [860, 564], [860, 1432], [p2[0], 1432], p2] });
+      }
+      {
+        const p1 = botOf('ControladorProducto', 148), p2 = topOf('APIConversorMoneda', -20);
+        addEdge({ s: 'ControladorProducto', d: 'APIConversorMoneda', group: 'app-inf', dashed: true, endMarker: 'arrow',
+          pts: [p1, [p1[0], 552], [876, 552], [876, 1446], [p2[0], 1446], p2] });
+      }
+      // Gutter 3 (x=1730, 1746, 1762): ControladorInventario -> StockRepositorio, DetalleMovimientoRepositorio, MovimientoStockRepositorio
+      {
+        const p1 = botOf('ControladorInventario', 175), p2 = topOf('StockRepositorio', 110);
+        addEdge({ s: 'ControladorInventario', d: 'StockRepositorio', group: 'app-inf', dashed: true, endMarker: 'arrow',
+          pts: [p1, [p1[0], 582], [1730, 582], [1730, 1188], [p2[0], 1188], p2] });
+      }
+      {
+        const p1 = botOf('ControladorInventario', 200), p2 = topOf('DetalleMovimientoRepositorio', 40);
+        addEdge({ s: 'ControladorInventario', d: 'DetalleMovimientoRepositorio', group: 'app-inf', dashed: true, endMarker: 'arrow',
+          pts: [p1, [p1[0], 570], [1746, 570], [1746, 1202], [p2[0], 1202], p2] });
+      }
+      {
+        const p1 = botOf('ControladorInventario', 225), p2 = topOf('MovimientoStockRepositorio', 20);
+        addEdge({ s: 'ControladorInventario', d: 'MovimientoStockRepositorio', group: 'app-inf', dashed: true, endMarker: 'arrow',
+          pts: [p1, [p1[0], 558], [1762, 558], [1762, 1238], [p2[0], 1238], p2] });
+      }
+      // Gutter 4 (x=2280, 2298): ControladorBodega -> SeccionBodegaRepositorio, BodegaRepositorio
+      {
+        const p1 = botOf('ControladorBodega', 60), p2 = topOf('SeccionBodegaRepositorio', 40);
+        addEdge({ s: 'ControladorBodega', d: 'SeccionBodegaRepositorio', group: 'app-inf', dashed: true, endMarker: 'arrow',
+          pts: [p1, [p1[0], 578], [2280, 578], [2280, 1238], [p2[0], 1238], p2] });
+      }
+      {
+        const p1 = botOf('ControladorBodega', 82), p2 = topOf('BodegaRepositorio', 40);
+        addEdge({ s: 'ControladorBodega', d: 'BodegaRepositorio', group: 'app-inf', dashed: true, endMarker: 'arrow',
+          pts: [p1, [p1[0], 564], [2298, 564], [2298, 1252], [p2[0], 1252], p2] });
+      }
+
+      // --- 5. DOMINIO (9 Asociaciones sólidas + 1 Dependencia punteada) ---
+      // Proveedor (1) --> (0..*) Producto_Proveedor
+      addEdge({
+        s: 'Proveedor', d: 'Producto_Proveedor', group: 'dominio', dashed: false, endMarker: 'arrow',
+        pts: [rightOf('Proveedor', 0), leftOf('Producto_Proveedor', -16)],
+        labels: [
+          { text: '1',    x: classMap.Proveedor.right + 10, y: classMap.Proveedor.cy - 8, anchor: 'start' },
+          { text: '0..*', x: classMap.Producto_Proveedor.x - 10, y: classMap.Proveedor.cy - 8, anchor: 'end' }
+        ]
+      });
+      // Producto (1) --> (0..*) Producto_Proveedor
+      addEdge({
+        s: 'Producto', d: 'Producto_Proveedor', group: 'dominio', dashed: false, endMarker: 'arrow',
+        pts: [leftOf('Producto', 0), rightOf('Producto_Proveedor', -8)],
+        labels: [
+          { text: '1',    x: classMap.Producto.x - 10, y: classMap.Producto.cy - 8, anchor: 'end' },
+          { text: '0..*', x: classMap.Producto_Proveedor.right + 10, y: classMap.Producto.cy - 8, anchor: 'start' }
+        ]
+      });
+      // Producto (1) --> (0..*) Stock
+      addEdge({
+        s: 'Producto', d: 'Stock', group: 'dominio', dashed: false, endMarker: 'arrow',
+        pts: [rightOf('Producto', 0), leftOf('Stock', -30)],
+        labels: [
+          { text: '1',    x: classMap.Producto.right + 12, y: classMap.Producto.cy - 8, anchor: 'start' },
+          { text: '0..*', x: classMap.Stock.x - 12, y: classMap.Producto.cy - 8, anchor: 'end' }
+        ]
+      });
+      // Bodega (1) --> (0..*) SeccionBodega
+      addEdge({
+        s: 'Bodega', d: 'SeccionBodega', group: 'dominio', dashed: false, endMarker: 'arrow',
+        pts: [leftOf('Bodega', 0), rightOf('SeccionBodega', 0)],
+        labels: [
+          { text: '1',    x: classMap.Bodega.x - 10, y: classMap.Bodega.cy - 8, anchor: 'end' },
+          { text: '0..*', x: classMap.SeccionBodega.right + 10, y: classMap.SeccionBodega.cy - 8, anchor: 'start' }
+        ]
+      });
+      // SeccionBodega (1) --> (0..*) Stock (línea horizontal limpia en el espacio libre entre filas)
+      {
+        const p1 = leftOf('SeccionBodega', 0), p2 = rightOf('Stock', -30);
+        addEdge({
+          s: 'SeccionBodega', d: 'Stock', group: 'dominio', dashed: false, endMarker: 'arrow',
+          pts: [p1, [p1[0] - 24, p1[1]], [p1[0] - 24, p2[1]], p2],
+          labels: [
+            { text: '1',    x: p1[0] - 10, y: p1[1] - 8, anchor: 'end' },
+            { text: '0..*', x: p2[0] + 12, y: p2[1] - 8, anchor: 'start' }
+          ]
+        });
+      }
+      // Stock (1) --> (0..*) Detalle_MovimientoStock (vertical directa)
+      addEdge({
+        s: 'Stock', d: 'Detalle_MovimientoStock', group: 'dominio', dashed: false, endMarker: 'arrow',
+        pts: [botOf('Stock', 0), topOf('Detalle_MovimientoStock', -5)],
+        labels: [
+          { text: '1',    x: classMap.Stock.cx + 8, y: classMap.Stock.bottom + 15, anchor: 'start' },
+          { text: '0..*', x: classMap.Stock.cx + 8, y: classMap.Detalle_MovimientoStock.y - 8, anchor: 'start' }
+        ]
+      });
+      // MovimientoStock (1) --> (1..*) Detalle_MovimientoStock (horizontal directa)
+      addEdge({
+        s: 'MovimientoStock', d: 'Detalle_MovimientoStock', group: 'dominio', dashed: false, endMarker: 'arrow',
+        pts: [leftOf('MovimientoStock', -22), rightOf('Detalle_MovimientoStock', 0)],
+        labels: [
+          { text: '1',    x: classMap.MovimientoStock.x - 10, y: classMap.Detalle_MovimientoStock.cy - 8, anchor: 'end' },
+          { text: '1..*', x: classMap.Detalle_MovimientoStock.right + 10, y: classMap.Detalle_MovimientoStock.cy - 8, anchor: 'start' }
+        ]
+      });
+      // Bodega (0..1) --> (0..*) MovimientoStock : origen
+      {
+        const p1 = botOf('Bodega', -24), p2 = topOf('MovimientoStock', 30);
+        addEdge({
+          s: 'Bodega', d: 'MovimientoStock', group: 'dominio', dashed: false, endMarker: 'arrow',
+          pts: [p1, [p1[0], 866], [p2[0], 866], p2],
+          labels: [
+            { text: '0..1',   x: p1[0] - 8, y: p1[1] + 16, anchor: 'end' },
+            { text: 'origen', x: p2[0] - 8, y: 860, anchor: 'end' },
+            { text: '0..*',   x: p2[0] - 8, y: p2[1] - 8, anchor: 'end' }
+          ]
+        });
+      }
+      // Bodega (0..1) --> (0..*) MovimientoStock : destino
+      {
+        const p1 = botOf('Bodega', 24), p2 = topOf('MovimientoStock', 74);
+        addEdge({
+          s: 'Bodega', d: 'MovimientoStock', group: 'dominio', dashed: false, endMarker: 'arrow',
+          pts: [p1, [p1[0], 892], [p2[0], 892], p2],
+          labels: [
+            { text: '0..1',    x: p1[0] + 8, y: p1[1] + 16, anchor: 'start' },
+            { text: 'destino', x: p2[0] + 8, y: 886, anchor: 'start' },
+            { text: '0..*',    x: p2[0] + 8, y: p2[1] - 8, anchor: 'start' }
+          ]
+        });
+      }
+      // MovimientoStock ..> TipoMovimiento (horizontal directa)
+      addEdge({
+        s: 'MovimientoStock', d: 'TipoMovimiento', group: 'dominio', dashed: true, endMarker: 'arrow',
+        pts: [rightOf('MovimientoStock', -14), leftOf('TipoMovimiento', 0)]
+      });
+
+      // --- 6. INFRAESTRUCTURA: Agregación y Herencia (Bus horizontal único y=1404) ---
+      // BaseRepositorio o-- BaseDatos : agregación
+      addEdge({
+        s: 'BaseRepositorio', d: 'BaseDatos', group: 'herencia-ext',
+        dashed: false, startMarker: 'dia', endMarker: null,
+        pts: [leftOf('BaseRepositorio', 0), rightOf('BaseDatos', -18)],
+        labels: [
+          { text: 'agregación', x: (classMap.BaseRepositorio.x + classMap.BaseDatos.right) / 2, y: classMap.BaseRepositorio.cy - 10, anchor: 'middle' }
+        ]
+      });
+      // BaseRepositorio <|-- 8 Repositorios concretos (Bus horizontal único y=1404)
+      const busHerenciaY = 1404;
+      [
+        'ProveedorRepositorio', 'ProductoProveedorRepositorio', 'ProductoRepositorio',
+        'StockRepositorio', 'DetalleMovimientoRepositorio', 'MovimientoStockRepositorio',
+        'SeccionBodegaRepositorio', 'BodegaRepositorio'
+      ].forEach(repo => {
+        const s = topOf('BaseRepositorio');
+        const t = botOf(repo);
+        addEdge({
+          s: 'BaseRepositorio', d: repo, group: 'herencia-ext',
+          dashed: false, startMarker: 'tri', endMarker: null,
+          pts: [s, [s[0], busHerenciaY], [t[0], busHerenciaY], t]
+        });
+      });
+
+      // --- 7. INFRAESTRUCTURA -> DOMINIO (Dependencias verticales directas hacia arriba) ---
+      [
+        { s: 'ProveedorRepositorio',         d: 'Proveedor',               dxS: 16,  dxD: 16,  y: 1160 },
+        { s: 'ProductoProveedorRepositorio', d: 'Producto_Proveedor',      dxS: 0,   dxD: 0,   y: 1160 },
+        { s: 'ProductoRepositorio',          d: 'Producto',                dxS: -20, dxD: 0,   y: 1160 },
+        { s: 'StockRepositorio',             d: 'Stock',                   dxS: -24, dxD: 54,  y: 1152 },
+        { s: 'DetalleMovimientoRepositorio', d: 'Detalle_MovimientoStock', dxS: -30, dxD: 0,   y: 1166 },
+        { s: 'MovimientoStockRepositorio',   d: 'MovimientoStock',         dxS: -20, dxD: 0,   y: 1152 },
+        { s: 'SeccionBodegaRepositorio',     d: 'SeccionBodega',           dxS: -12, dxD: 0,   y: 1160 },
+        { s: 'BodegaRepositorio',            d: 'Bodega',                  dxS: -16, dxD: -16, y: 1160 }
+      ].forEach(r => {
+        const p1 = topOf(r.s, r.dxS), p2 = botOf(r.d, r.dxD);
+        // StockRepositorio -> Stock sube por el canal libre x=908 para no cruzar Detalle_MovimientoStock
+        if (r.s === 'StockRepositorio') {
+          addEdge({
+            s: r.s, d: r.d, group: 'inf-dom', dashed: true, endMarker: 'arrow',
+            pts: [p1, [p1[0], 1148], [908, 1148], [908, 896], [p2[0] - 90, 896], botOf('Stock', -36)]
+          });
+        } else {
+          addEdge({
+            s: r.s, d: r.d, group: 'inf-dom', dashed: true, endMarker: 'arrow',
+            pts: [p1, [p1[0], r.y], [p2[0], r.y], p2]
+          });
+        }
+      });
+
+      // --- 8. INFRAESTRUCTURA -> SISTEMAS EXTERNOS (Verticales directas) ---
+      [
+        { s: 'BaseDatos',              d: 'MySQL',                   label: 'conecta' },
+        { s: 'APIConsultaCodigoBarra', d: 'API_CodigoBarra_Externa', label: 'consume HTTP' },
+        { s: 'APIConversorMoneda',     d: 'API_Moneda_Externa',      label: 'consume HTTP' }
+      ].forEach(r => {
+        const p1 = botOf(r.s), p2 = topOf(r.d);
+        addEdge({
+          s: r.s, d: r.d, group: 'herencia-ext', dashed: true, endMarker: 'arrow',
+          pts: [p1, p2],
+          labels: [{ text: r.label, x: p1[0] + 10, y: (p1[1] + p2[1]) / 2 + 4, anchor: 'start' }]
+        });
+      });
+
+      /* =====================================================================
+       * 4. RENDERIZADO SVG
+       * ===================================================================== */
+      function el(tag, attrs = {}, text = null) {
+        const node = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          if (v !== null && v !== undefined) node.setAttribute(k, v);
+        }
+        if (text !== null) node.textContent = text;
+        return node;
+      }
+
+      const svg = document.getElementById('diagram');
+      svg.setAttribute('viewBox', `0 0 ${SVG_W} ${SVG_H}`);
+      svg.setAttribute('width', SVG_W);
+      svg.setAttribute('height', SVG_H);
+
+      // Definición de marcadores (normal, saliente, entrante)
+      const defs = el('defs');
+      function addMarkers(suffix, cls) {
+        defs.appendChild(el('marker', {
+          id: `m-arrow${suffix}`, viewBox: '0 0 12 12', refX: 11, refY: 6,
+          markerWidth: 11, markerHeight: 11, markerUnits: 'userSpaceOnUse', orient: 'auto'
+        })).appendChild(el('path', { class: cls, d: 'M1 1.5L10.5 6L1 10.5' }));
+
+        defs.appendChild(el('marker', {
+          id: `m-tri${suffix}`, viewBox: '0 0 14 14', refX: 13, refY: 7,
+          markerWidth: 14, markerHeight: 14, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse'
+        })).appendChild(el('path', { class: `${cls} hl`, d: 'M1 1.5L13 7L1 12.5Z' }));
+
+        defs.appendChild(el('marker', {
+          id: `m-dia${suffix}`, viewBox: '0 0 18 12', refX: 17, refY: 6,
+          markerWidth: 17, markerHeight: 12, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse'
+        })).appendChild(el('path', { class: `${cls} hl`, d: 'M1 6L9 1.5L17 6L9 10.5Z' }));
+
+        defs.appendChild(el('marker', {
+          id: `m-diaf${suffix}`, viewBox: '0 0 18 12', refX: 17, refY: 6,
+          markerWidth: 17, markerHeight: 12, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse'
+        })).appendChild(el('path', { class: `${cls} fl`, d: 'M1 6L9 1.5L17 6L9 10.5Z' }));
+      }
+      addMarkers('', 'mk');
+      addMarkers('-out', 'mk-out');
+      addMarkers('-in', 'mk-in');
+      svg.appendChild(defs);
+
+      // 4.1 Bandas de capas
+      const gLayers = el('g', { id: 'layers' });
+      LAYERS.forEach(l => {
+        const g = el('g', { class: l.id });
+        g.appendChild(el('rect', { class: 'band', x: 16, y: l.y, width: SVG_W - 32, height: l.h, rx: 12 }));
+        const txt = el('text', { x: 36, y: l.y + 28 });
+        txt.appendChild(el('tspan', { class: 'band-title' }, l.title));
+        if (l.desc) txt.appendChild(el('tspan', { class: 'band-desc', dx: 12 }, l.desc));
+        g.appendChild(txt);
+        gLayers.appendChild(g);
+      });
+      svg.appendChild(gLayers);
+
+      // 4.2 Conectores
+      const gEdges = el('g', { id: 'edges' });
+      const edgeElements = [];
+      const adjOut = {}, adjIn = {};
+
+      EDGES.forEach((e, idx) => {
+        (adjOut[e.s] = adjOut[e.s] || new Set()).add(e.d);
+        (adjIn[e.d] = adjIn[e.d] || new Set()).add(e.s);
+
+        const g = el('g', {
+          class: 'edge',
+          'data-s': e.s,
+          'data-d': e.d,
+          'data-group': e.group,
+          'data-idx': idx
+        });
+
+        const dPath = buildOrthoPath(e.pts, 6);
+        g.appendChild(el('path', { class: 'halo', d: dPath }));
+
+        const lineAttrs = { class: e.dashed ? 'line ds' : 'line', d: dPath };
+        if (e.startMarker) lineAttrs['marker-start'] = `url(#m-${e.startMarker})`;
+        if (e.endMarker)   lineAttrs['marker-end']   = `url(#m-${e.endMarker})`;
+        const lineEl = el('path', lineAttrs);
+        g.appendChild(lineEl);
+
+        if (e.labels) {
+          e.labels.forEach(lb => {
+            g.appendChild(el('text', {
+              x: lb.x, y: lb.y, 'text-anchor': lb.anchor || 'start'
+            }, lb.text));
+          });
+        }
+
+        gEdges.appendChild(g);
+        edgeElements.push({ g, lineEl, cfg: e });
+      });
+      svg.appendChild(gEdges);
+
+      // 4.3 Cajas de clases
+      const gClasses = el('g', { id: 'classes' });
+      const classElements = [];
+
+      CLASSES.forEach(c => {
+        const g = el('g', { class: `cls ${c.layer}`, 'data-n': c.id, tabindex: 0 });
+        g.appendChild(el('rect', { class: 'bx', x: c.x, y: c.y, width: c.w, height: c.h, rx: 6 }));
+
+        // Cabecera redondeada arriba
+        const r = 6;
+        const hdPath = `M${c.x} ${c.y + c.headerH}V${c.y + r}Q${c.x} ${c.y} ${c.x + r} ${c.y}H${c.right - r}Q${c.right} ${c.y} ${c.right} ${c.y + r}V${c.y + c.headerH}Z`;
+        g.appendChild(el('path', { class: 'hd', d: hdPath }));
+
+        if (c.stereo) {
+          g.appendChild(el('text', { class: 'st', x: c.cx, y: c.y + 16 }, c.stereo));
+          g.appendChild(el('text', { class: 'nm', x: c.cx, y: c.y + 36 }, c.id));
+        } else {
+          g.appendChild(el('text', { class: 'nm', x: c.cx, y: c.y + 21 }, c.id));
+        }
+
+        let curY = c.y + c.headerH;
+        if (c.attrs.length || c.methods.length) {
+          g.appendChild(el('path', { class: 'sep', d: `M${c.x} ${curY}H${c.right}` }));
+        }
+
+        if (c.attrs.length) {
+          c.attrs.forEach((a, i) => {
+            g.appendChild(el('text', { class: 'mo', x: c.x + 12, y: curY + 17 + i * 16 }, a));
+          });
+          curY += c.attrsH;
+        }
+
+        if (c.methods.length) {
+          if (c.attrs.length) {
+            g.appendChild(el('path', { class: 'sep', d: `M${c.x} ${curY}H${c.right}` }));
+          }
+          c.methods.forEach((m, i) => {
+            g.appendChild(el('text', { class: 'mo', x: c.x + 12, y: curY + 17 + i * 16 }, m));
+          });
+        }
+
+        gClasses.appendChild(g);
+        classElements.push({ g, id: c.id });
+      });
+      svg.appendChild(gClasses);
+
+      /* =====================================================================
+       * 5. INTERACTIVIDAD: RESALTADO, FILTROS, ZOOM, TEMA Y EXPORTACIÓN
+       * ===================================================================== */
+      let pinnedClass = null;
+      const statusPill = document.getElementById('status-pill');
+      const statusName = document.getElementById('status-name');
+
+      function setHighlight(name) {
+        const active = !!name;
+        svg.classList.toggle('focused', active);
+
+        const outNeighbors = active && adjOut[name] ? adjOut[name] : new Set();
+        const inNeighbors  = active && adjIn[name]  ? adjIn[name]  : new Set();
+
+        classElements.forEach(({ g, id }) => {
+          const isSel = id === name;
+          const isRel = isSel || outNeighbors.has(id) || inNeighbors.has(id);
+          g.classList.toggle('on', active && isRel);
+          g.classList.toggle('selected', active && isSel);
+        });
+
+        edgeElements.forEach(({ g, lineEl, cfg }) => {
+          const isOut = active && cfg.s === name;
+          const isIn  = active && cfg.d === name;
+          g.classList.toggle('on-out', isOut);
+          g.classList.toggle('on-in', isIn && !isOut);
+
+          const suffix = isOut ? '-out' : (isIn ? '-in' : '');
+          if (cfg.startMarker) lineEl.setAttribute('marker-start', `url(#m-${cfg.startMarker}${suffix})`);
+          if (cfg.endMarker)   lineEl.setAttribute('marker-end',   `url(#m-${cfg.endMarker}${suffix})`);
+        });
+
+        if (pinnedClass) {
+          statusName.textContent = pinnedClass;
+          statusPill.classList.add('visible');
+        } else {
+          statusPill.classList.remove('visible');
+        }
+      }
+
+      classElements.forEach(({ g, id }) => {
+        g.addEventListener('mouseenter', () => { if (!pinnedClass) setHighlight(id); });
+        g.addEventListener('mouseleave', () => { if (!pinnedClass) setHighlight(null); });
+        g.addEventListener('focus', () => { if (!pinnedClass) setHighlight(id); });
+        g.addEventListener('blur', () => { if (!pinnedClass) setHighlight(null); });
+        g.addEventListener('click', ev => {
+          ev.stopPropagation();
+          pinnedClass = (pinnedClass === id) ? null : id;
+          setHighlight(pinnedClass);
+        });
+      });
+
+      document.getElementById('btn-clear-pin').addEventListener('click', () => {
+        pinnedClass = null;
+        setHighlight(null);
+      });
+
+      document.getElementById('viewport').addEventListener('click', () => {
+        if (pinnedClass) {
+          pinnedClass = null;
+          setHighlight(null);
+        }
+      });
+
+      document.addEventListener('keydown', ev => {
+        if (ev.key === 'Escape' && pinnedClass) {
+          pinnedClass = null;
+          setHighlight(null);
+        }
+      });
+
+      // Filtros por grupo de conectores
+      document.querySelectorAll('.chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          chip.classList.toggle('active');
+          const group = chip.dataset.group;
+          const visible = chip.classList.contains('active');
+          edgeElements.forEach(({ g, cfg }) => {
+            if (cfg.group === group) g.classList.toggle('hidden-group', !visible);
+          });
+        });
+      });
+
+      // Zoom
+      const canvasWrap = document.getElementById('canvas-wrap');
+      const viewport = document.getElementById('viewport');
+      let scale = 1;
+
+      function applyZoom(newScale) {
+        scale = Math.max(0.35, Math.min(1.6, newScale));
+        canvasWrap.style.transform = `scale(${scale})`;
+      }
+
+      function fitToViewport() {
+        const vw = viewport.clientWidth - 36;
+        const fitScale = Math.min(1, vw / SVG_W);
+        applyZoom(fitScale);
+      }
+
+      document.getElementById('btn-zoom-in').addEventListener('click', () => applyZoom(scale + 0.12));
+      document.getElementById('btn-zoom-out').addEventListener('click', () => applyZoom(scale - 0.12));
+      document.getElementById('btn-zoom-fit').addEventListener('click', fitToViewport);
+
+      // Ajuste inicial para que sea legible de inmediato
+      fitToViewport();
+
+      // Tema Claro / Oscuro
+      document.getElementById('btn-theme').addEventListener('click', () => {
+        const root = document.documentElement;
+        const isDark = root.dataset.theme === 'dark' ||
+          (!root.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        root.dataset.theme = isDark ? 'light' : 'dark';
+      });
+
+      // Descargar SVG
+      document.getElementById('btn-export').addEventListener('click', () => {
+        const clone = svg.cloneNode(true);
+        const style = document.createElementNS(SVG_NS, 'style');
+        const cs = getComputedStyle(document.documentElement);
+        style.textContent = `
+          svg { background: ${cs.getPropertyValue('--bg')}; font-family: 'IBM Plex Sans', sans-serif; }
+          .l0 { --bf: ${cs.getPropertyValue('--l0f')}; --bs: ${cs.getPropertyValue('--l0s')}; --hf: ${cs.getPropertyValue('--l0h')}; }
+          .l1 { --bf: ${cs.getPropertyValue('--l1f')}; --bs: ${cs.getPropertyValue('--l1s')}; --hf: ${cs.getPropertyValue('--l1h')}; }
+          .l2 { --bf: ${cs.getPropertyValue('--l2f')}; --bs: ${cs.getPropertyValue('--l2s')}; --hf: ${cs.getPropertyValue('--l2h')}; }
+          .l3 { --bf: ${cs.getPropertyValue('--l3f')}; --bs: ${cs.getPropertyValue('--l3s')}; --hf: ${cs.getPropertyValue('--l3h')}; }
+          .l4 { --bf: ${cs.getPropertyValue('--l4f')}; --bs: ${cs.getPropertyValue('--l4s')}; --hf: ${cs.getPropertyValue('--l4h')}; }
+          .band { fill: var(--bf); stroke: var(--bs); stroke-width: 1.2; }
+          .band-title { font: 600 14px sans-serif; fill: ${cs.getPropertyValue('--fg')}; }
+          .band-desc { font: 400 12px sans-serif; fill: ${cs.getPropertyValue('--mu')}; }
+          .bx { fill: ${cs.getPropertyValue('--bx')}; stroke: var(--bs); stroke-width: 1.4; }
+          .hd { fill: var(--hf); }
+          .sep { stroke: var(--bs); stroke-width: 1; }
+          .nm { font: 600 13px sans-serif; fill: ${cs.getPropertyValue('--fg')}; text-anchor: middle; }
+          .st { font: italic 400 10.5px sans-serif; fill: ${cs.getPropertyValue('--mu')}; text-anchor: middle; }
+          .mo { font: 400 11px monospace; fill: ${cs.getPropertyValue('--fg')}; }
+          .edge.hidden-group { display: none; }
+          .edge .halo { fill: none; stroke: ${cs.getPropertyValue('--bg')}; stroke-width: 5.5; }
+          .edge .line { fill: none; stroke: ${cs.getPropertyValue('--ed')}; stroke-width: 1.45; }
+          .edge .line.ds { stroke-dasharray: 5 4; }
+          .edge text { font: italic 500 10.5px sans-serif; fill: ${cs.getPropertyValue('--mu')}; paint-order: stroke; stroke: ${cs.getPropertyValue('--bg')}; stroke-width: 4px; }
+          .mk { fill: none; stroke: ${cs.getPropertyValue('--ed')}; stroke-width: 1.4; }
+          .mk.fl { fill: ${cs.getPropertyValue('--ed')}; }
+          .mk.hl { fill: ${cs.getPropertyValue('--bx')}; }
+        `;
+        clone.insertBefore(style, clone.firstChild);
+        const blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'diagrama_clases_inventario.svg';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+    })();
+  </script>
+</body>
+</html>
