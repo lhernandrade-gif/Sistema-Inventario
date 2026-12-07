@@ -2,9 +2,7 @@ import tkinter as tk
 from collections.abc import Callable
 from tkinter import ttk
 
-from ..Aplicacion.ControladorBodega import ControladorBodega
 from ..Aplicacion.ControladorInventario import ControladorInventario
-from ..Aplicacion.ControladorProducto import ControladorProducto
 from .Tema import agregar_campo, crear_tabla
 from .ValidacionFormulario import crear_item_transferencia, entero_positivo
 from .VistaBase import VistaBase
@@ -15,21 +13,17 @@ class VistaTransferencia(VistaBase):
         self,
         master: ttk.Frame,
         controlador: ControladorInventario,
-        controlador_bodega: ControladorBodega,
-        controlador_producto: ControladorProducto,
         volver: Callable[[], None],
         reportar: Callable[[str], None],
     ) -> None:
         super().__init__(
             master,
             "Transferencia entre bodegas",
-            "Busca bodegas, secciones y productos por nombre para obtener sus ID.",
+            "Mueve una cantidad de un producto desde una sección de origen a otra.",
             volver,
             reportar,
         )
         self.controlador = controlador
-        self.controlador_bodega = controlador_bodega
-        self.controlador_producto = controlador_producto
         self._items: list[dict[str, int]] = []
         self._variables = {
             campo: tk.StringVar(master=self)
@@ -59,44 +53,34 @@ class VistaTransferencia(VistaBase):
             text="Origen",
             style="Section.TLabel",
         ).grid(row=0, column=0, columnspan=2, sticky="w", padx=12, pady=(4, 8))
-        self._agregar_campo_busqueda(
+        agregar_campo(
             formulario,
             "ID de bodega de origen",
-            "bodega_origen",
+            self._variables["bodega_origen"],
             1,
-            lambda: self._buscar_bodega("bodega_origen"),
         )
-        self._agregar_campo_busqueda(
+        agregar_campo(
             formulario,
             "ID de sección de origen",
-            "seccion_origen",
+            self._variables["seccion_origen"],
             2,
-            lambda: self._buscar_seccion(
-                "seccion_origen",
-                "bodega_origen",
-            ),
         )
         ttk.Label(
             formulario,
             text="Destino",
             style="Section.TLabel",
         ).grid(row=3, column=0, columnspan=2, sticky="w", padx=12, pady=(14, 8))
-        self._agregar_campo_busqueda(
+        agregar_campo(
             formulario,
             "ID de bodega de destino",
-            "bodega_destino",
+            self._variables["bodega_destino"],
             4,
-            lambda: self._buscar_bodega("bodega_destino"),
         )
-        self._agregar_campo_busqueda(
+        agregar_campo(
             formulario,
             "ID de sección de destino",
-            "seccion_destino",
+            self._variables["seccion_destino"],
             5,
-            lambda: self._buscar_seccion(
-                "seccion_destino",
-                "bodega_destino",
-            ),
         )
         ttk.Separator(formulario).grid(
             row=6,
@@ -106,12 +90,11 @@ class VistaTransferencia(VistaBase):
             padx=12,
             pady=12,
         )
-        self._agregar_campo_busqueda(
+        agregar_campo(
             formulario,
             "ID de producto",
-            "producto_id",
+            self._variables["producto_id"],
             7,
-            self._buscar_producto,
         )
         agregar_campo(
             formulario,
@@ -163,148 +146,6 @@ class VistaTransferencia(VistaBase):
             style="Primary.TButton",
             command=self.registrar,
         ).pack(side="left")
-
-    def _agregar_campo_busqueda(
-        self,
-        parent: ttk.Frame,
-        etiqueta: str,
-        campo: str,
-        fila: int,
-        buscar: Callable[[], None],
-    ) -> None:
-        agregar_campo(parent, etiqueta, self._variables[campo], fila)
-        ttk.Button(
-            parent,
-            text="Buscar",
-            command=buscar,
-        ).grid(row=fila, column=2, sticky="w", padx=(0, 12), pady=7)
-
-    def _buscar_bodega(self, campo: str) -> None:
-        self._abrir_busqueda(
-            campo,
-            "bodega",
-            lambda: [
-                (bodega.id, bodega.nombre)
-                for bodega in self.controlador_bodega.listarBodegas()
-            ],
-        )
-
-    def _buscar_seccion(self, campo: str, campo_bodega: str) -> None:
-        try:
-            bodega_id = entero_positivo(
-                self._valor(campo_bodega),
-                "El ID de la bodega",
-            )
-        except ValueError as exc:
-            self.mostrar_error(exc)
-            return
-        self._abrir_busqueda(
-            campo,
-            "sección",
-            lambda: [
-                (seccion.id, seccion.nombre)
-                for seccion in self.controlador_bodega.listarSeccionesPorBodega(
-                    bodega_id
-                )
-            ],
-        )
-
-    def _buscar_producto(self) -> None:
-        self._abrir_busqueda(
-            "producto_id",
-            "producto",
-            lambda: [
-                (producto.id, producto.nombre)
-                for producto in self.controlador_producto.listarProductos()
-            ],
-        )
-
-    def _abrir_busqueda(
-        self,
-        campo: str,
-        tipo_entidad: str,
-        cargar_opciones: Callable[[], list[tuple[int, str]]],
-    ) -> None:
-        ok, opciones = self.ejecutar(cargar_opciones, None)
-        if not ok:
-            return
-
-        ventana = tk.Toplevel(self)
-        ventana.title(f"Buscar {tipo_entidad}")
-        ventana.transient(self.winfo_toplevel())
-        ventana.geometry("520x420")
-        ventana.columnconfigure(0, weight=1)
-        ventana.rowconfigure(3, weight=1)
-
-        ttk.Label(
-            ventana,
-            text=f"Escribe parte del nombre de {tipo_entidad}:",
-        ).grid(row=0, column=0, sticky="w", padx=12, pady=(12, 4))
-        busqueda = tk.StringVar(master=ventana)
-        entrada = ttk.Entry(ventana, textvariable=busqueda)
-        entrada.grid(row=1, column=0, sticky="ew", padx=12, pady=(0, 4))
-        resultado = tk.StringVar(master=ventana)
-        ttk.Label(
-            ventana,
-            textvariable=resultado,
-            style="Muted.TLabel",
-        ).grid(row=2, column=0, sticky="w", padx=12, pady=(0, 6))
-
-        marco_tabla, tabla = crear_tabla(
-            ventana,
-            (
-                ("id", "ID", 80),
-                ("nombre", "Nombre", 360),
-            ),
-            alto=10,
-        )
-        marco_tabla.grid(row=3, column=0, sticky="nsew", padx=12)
-
-        def filtrar(_evento: tk.Event | None = None) -> None:
-            _ = _evento
-            termino = busqueda.get().strip().casefold()
-            tabla.delete(*tabla.get_children())
-            coincidencias = [
-                (identificador, nombre)
-                for identificador, nombre in opciones
-                if termino in nombre.casefold()
-            ]
-            for identificador, nombre in coincidencias:
-                tabla.insert(
-                    "",
-                    "end",
-                    iid=str(identificador),
-                    values=(identificador, nombre),
-                )
-            resultado.set(f"{len(coincidencias)} resultado(s)")
-
-        def seleccionar(_evento: tk.Event | None = None) -> None:
-            _ = _evento
-            seleccion = tabla.selection()
-            if not seleccion:
-                return
-            self._variables[campo].set(seleccion[0])
-            ventana.destroy()
-
-        entrada.bind("<KeyRelease>", filtrar)
-        tabla.bind("<Double-1>", seleccionar)
-        tabla.bind("<Return>", seleccionar)
-        botones = ttk.Frame(ventana)
-        botones.grid(row=4, column=0, sticky="e", padx=12, pady=12)
-        ttk.Button(
-            botones,
-            text="Cancelar",
-            command=ventana.destroy,
-        ).pack(side="left", padx=(0, 8))
-        ttk.Button(
-            botones,
-            text="Usar ID seleccionado",
-            style="Primary.TButton",
-            command=seleccionar,
-        ).pack(side="left")
-        filtrar()
-        entrada.focus_set()
-        ventana.grab_set()
 
     def registrar(self) -> None:
         try:
