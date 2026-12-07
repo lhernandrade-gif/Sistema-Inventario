@@ -1,0 +1,99 @@
+import os
+from typing import Any, Iterable, Mapping
+
+import pymysql
+from pymysql.cursors import DictCursor
+
+
+class RollbackError(pymysql.MySQLError):
+    def __init__(
+        self,
+        original_error: BaseException,
+        rollback_error: pymysql.MySQLError,
+    ) -> None:
+        message = "La consulta falló y el rollback no pudo completarse"
+        BaseException.__init__(self, message)
+        self.original_error = original_error
+        self.rollback_error = rollback_error
+
+
+class BaseDatos:
+    def __init__(
+        self,
+        host: str | None = None,
+        port: int | None = None,
+        user: str | None = None,
+        password: str | None = None,
+        database: str | None = None,
+    ) -> None:
+        self.host = host or os.getenv("MYSQL_HOST", "localhost")
+        puerto_configurado = port if port is not None else os.getenv("MYSQL_PORT", "3306")
+        try:
+            self.port = int(puerto_configurado)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("MYSQL_PORT debe contener un puerto entero válido") from exc
+        if not 1 <= self.port <= 65535:
+            raise ValueError("El puerto MySQL debe estar entre 1 y 65535")
+        self.user = user or os.getenv("MYSQL_USER", "")
+        self.password = password or os.getenv("MYSQL_PASSWORD", "")
+        self.database = database or os.getenv("MYSQL_DATABASE", "")
+        self.conexion: pymysql.connections.Connection | None = None
+
+    def conectar(self) -> pymysql.connections.Connection:
+        if self.conexion is not None:
+            return self.conexion
+
+        try:
+            self.conexion = pymysql.connect(
+                host=self.host,
+                port=self.port,
+                user=self.user,
+                password=self.password,
+                database=self.database,
+                charset="utf8mb4",
+                cursorclass=DictCursor,
+                autocommit=False,
+            )
+        except pymysql.MySQLError:
+            self.conexion = None
+            raise
+        return self.conexion
+
+    def desconectar(self) -> None:
+        if self.conexion is not None:
+            try:
+                self.conexion.close()
+            except pymysql.MySQLError:
+                raise
+            finally:
+                self.conexion = None
+
+    def ejecutarConsulta(
+        self,
+        sql: str,
+        params: Iterable[Any] | Mapping[str, Any] | None = None,
+    ) -> list[dict[str, Any]] | dict[str, int]:
+        if not isinstance(sql, str) or not sql.strip():
+            raise ValueError("La consulta SQL no puede estar vacía")
+
+        conexion = self.conectar()
+        try:
+            with conexion.cursor() as cursor:
+                cursor.execute(sql, params)
+
+                if sql.lstrip().upper().startswith(
+                    ("SELECT", "SHOW", "DESCRIBE", "WITH", "EXPLAIN")
+                ):
+                    return list(cursor.fetchall())
+
+                conexion.commit()
+                return {
+                    "rowcount": cursor.rowcount,
+                    "lastrowid": cursor.lastrowid,
+                }
+        except (pymysql.MySQLError, TypeError, ValueError) as exc:
+            try:
+                conexion.rollback()
+            except pymysql.MySQLError as rollback_error:
+                raise RollbackError(exc, rollback_error) from exc
+            raise
