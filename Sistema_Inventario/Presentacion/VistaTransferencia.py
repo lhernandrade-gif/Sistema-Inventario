@@ -3,7 +3,7 @@ from collections.abc import Callable
 from tkinter import ttk
 
 from ..Aplicacion.ControladorInventario import ControladorInventario
-from .Tema import agregar_campo
+from .Tema import agregar_campo, crear_tabla
 from .ValidacionFormulario import crear_item_transferencia, entero_positivo
 from .VistaBase import VistaBase
 
