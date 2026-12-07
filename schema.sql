@@ -5,10 +5,13 @@ CREATE TABLE IF NOT EXISTS bodega (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     nombre VARCHAR(150) NOT NULL,
     ubicacion VARCHAR(255) NOT NULL,
+    activo BOOLEAN NOT NULL DEFAULT TRUE,
     PRIMARY KEY (id),
     UNIQUE KEY uq_bodega_nombre (nombre)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Las instalaciones existentes deben agregar manualmente los campos `activo`
+-- de bodega y seccion_bodega; CREATE TABLE IF NOT EXISTS no altera esas tablas.
 -- Las instalaciones existentes no se modifican con IF NOT EXISTS y requieren
 -- una adaptación manual de sus datos de contacto antes de usar este esquema.
 CREATE TABLE IF NOT EXISTS proveedor (
@@ -56,6 +59,7 @@ CREATE TABLE IF NOT EXISTS seccion_bodega (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     bodega_id INT UNSIGNED NOT NULL,
     nombre VARCHAR(150) NOT NULL,
+    activo BOOLEAN NOT NULL DEFAULT TRUE,
     PRIMARY KEY (id),
     UNIQUE KEY uq_seccion_bodega (bodega_id, nombre),
     CONSTRAINT fk_seccion_bodega_bodega

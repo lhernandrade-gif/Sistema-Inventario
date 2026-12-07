@@ -68,8 +68,18 @@ package "Capa de aplicación (controladores)" as L1 #E3EEE9 {
   }
 
   class ControladorBodega {
-    +gestionarBodega()
-    +gestionarSeccion()
+    +crearBodega(nombre, ubicacion)
+    +obtenerBodega(bodega_id, incluir_inactivas)
+    +listarBodegas(incluir_inactivas)
+    +actualizarBodega(bodega_id, cambios)
+    +desactivarBodega(bodega_id)
+    +reactivarBodega(bodega_id)
+    +crearSeccion(bodega_id, nombre)
+    +obtenerSeccion(seccion_id, incluir_inactivas)
+    +listarSeccionesPorBodega(bodega_id, incluir_inactivas)
+    +actualizarSeccion(seccion_id, cambios)
+    +desactivarSeccion(seccion_id)
+    +reactivarSeccion(seccion_id)
   }
 
   class ControladorInventario {
@@ -123,12 +133,14 @@ package "Capa de dominio (entidades del modelo ER)" as L2 #EFE7E8 {
     -int id
     -int bodega_id
     -string nombre
+    -bool activo
   }
 
   class Bodega {
     -int id
     -string nombre
     -string ubicacion
+    -bool activo
   }
 
   class Detalle_MovimientoStock {
@@ -188,9 +200,14 @@ package "Capa de infraestructura (repositorios CRUD, MySQL y APIs)" as L3 #E2EAE
     +buscarPorCodigoBarra(codigo_barra)
   }
   class SeccionBodegaRepository {
-    +listarPorBodega(bodega_id)
+    +listarPorBodega(bodega_id, incluir_inactivas)
+    +desactivarSiSinStockActivo(seccion_id)
+    +reactivarSiBodegaActiva(seccion_id)
   }
-  class BodegaRepository
+  class BodegaRepository {
+    +listarPorEstado(activo)
+    +desactivarConSecciones(bodega_id)
+  }
   class StockRepository {
     +buscarPorProductoYSeccion(producto_id, seccion_id)
   }
