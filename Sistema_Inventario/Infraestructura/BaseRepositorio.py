@@ -1,5 +1,7 @@
 from abc import ABC, abstractmethod
-from typing import Any, Iterable, Mapping
+from collections.abc import Mapping
+import re
+from typing import Any, Iterable
 
 import pymysql
 
@@ -21,10 +23,101 @@ class ErrorPersistencia(Exception):
 
 
 class BaseRepositorio(ABC):
+    _clave_primaria = "id"
+
     def __init__(self, db: BaseDatos) -> None:
         self.db = db
 
-    def ejecutarConsultaTraducida(
+    @property
+    @abstractmethod
+    def _tabla(self) -> str:
+        raise NotImplementedError
+
+    @property
+    @abstractmethod
+    def _columnas(self) -> tuple[str, ...]:
+        raise NotImplementedError
+
+    def crear(self, entidad: Any) -> int:
+        self._validarConfiguracion()
+        datos = self._obtenerDatos(entidad)
+        columnas = [columna for columna in self._columnas if columna in datos]
+        if not columnas:
+            raise ValueError("La entidad no contiene columnas para insertar")
+
+        columnas_sql = ", ".join(f"`{columna}`" for columna in columnas)
+        marcadores = ", ".join("%s" for _ in columnas)
+        sql = (
+            f"INSERT INTO `{self._tabla}` ({columnas_sql}) "
+            f"VALUES ({marcadores})"
+        )
+        resultado = self._ejecutarConsultaTraducida(
+            sql,
+            tuple(datos[columna] for columna in columnas),
+        )
+        if not isinstance(resultado, dict):
+            raise TypeError("La inserción no devolvió un resultado de escritura")
+        return resultado["lastrowid"]
+
+    def leer(self, id: int) -> dict[str, Any] | None:
+        self._validarConfiguracion()
+        if id is None:
+            raise ValueError("El identificador no puede ser None")
+
+        sql = (
+            f"SELECT * FROM `{self._tabla}` "
+            f"WHERE `{self._clave_primaria}` = %s LIMIT 1"
+        )
+        resultado = self._ejecutarConsultaTraducida(sql, (id,))
+        if not isinstance(resultado, list):
+            raise TypeError("La consulta de lectura no devolvió filas")
+        return resultado[0] if resultado else None
+
+    def actualizar(self, entidad: Any) -> int:
+        self._validarConfiguracion()
+        datos = self._obtenerDatos(entidad)
+        if self._clave_primaria not in datos or datos[self._clave_primaria] is None:
+            raise ValueError(
+                f"La entidad debe incluir `{self._clave_primaria}` para actualizarse"
+            )
+
+        columnas = [
+            columna
+            for columna in self._columnas
+            if columna in datos
+        ]
+        if not columnas:
+            raise ValueError("La entidad no contiene columnas para actualizar")
+
+        asignaciones = ", ".join(f"`{columna}` = %s" for columna in columnas)
+        sql = (
+            f"UPDATE `{self._tabla}` SET {asignaciones} "
+            f"WHERE `{self._clave_primaria}` = %s"
+        )
+        resultado = self._ejecutarConsultaTraducida(
+            sql,
+            tuple(datos[columna] for columna in columnas)
+            + (datos[self._clave_primaria],),
+        )
+        if not isinstance(resultado, dict):
+            raise TypeError("La actualización no devolvió un resultado de escritura")
+        return resultado["rowcount"]
+
+    def eliminar(self, id: int) -> bool:
+        self._validarConfiguracion()
+        if id is None:
+            raise ValueError("El identificador no puede ser None")
+
+        sql = (
+            f"DELETE FROM `{self._tabla}` "
+            f"WHERE `{self._clave_primaria}` = %s"
+        )
+        resultado = self._ejecutarConsultaTraducida(sql, (id,))
+        if not isinstance(resultado, dict):
+            raise TypeError("La eliminación no devolvió un resultado de escritura")
+        return resultado["rowcount"] > 0
+
+    def _ejecutarConsultaTraducida(
         self,
         sql: str,
         params: Iterable[Any] | Mapping[str, Any] | None = None,
@@ -48,18 +141,48 @@ class BaseRepositorio(ABC):
                 exc,
             ) from exc
 
-    @abstractmethod
-    def crear(self, entidad: Any) -> Any:
-        raise NotImplementedError
+    def _validarConfiguracion(self) -> None:
+        if not self._esIdentificadorValido(self._tabla):
+            raise ValueError("El nombre de tabla configurado no es válido")
+        if not self._esIdentificadorValido(self._clave_primaria):
+            raise ValueError("El nombre de clave primaria configurado no es válido")
+        if not isinstance(self._columnas, tuple) or not self._columnas:
+            raise ValueError("La subclase debe definir `_columnas`")
+        if any(not isinstance(columna, str) for columna in self._columnas):
+            raise ValueError("La configuración contiene un nombre de columna no válido")
+        if len(set(self._columnas)) != len(self._columnas):
+            raise ValueError("La configuración contiene columnas duplicadas")
+        if self._clave_primaria in self._columnas:
+            raise ValueError("La clave primaria no debe incluirse en `_columnas`")
+        if any(not self._esIdentificadorValido(columna) for columna in self._columnas):
+            raise ValueError("La configuración contiene un nombre de columna no válido")
 
-    @abstractmethod
-    def leer(self, id: int) -> Any | None:
-        raise NotImplementedError
+    def _obtenerDatos(self, entidad: Any) -> dict[str, Any]:
+        if isinstance(entidad, Mapping):
+            datos = dict(entidad)
+        else:
+            try:
+                datos = vars(entidad)
+            except TypeError as exc:
+                raise TypeError(
+                    "La entidad debe ser un objeto con atributos o un Mapping"
+                ) from exc
 
-    @abstractmethod
-    def actualizar(self, entidad: Any) -> Any:
-        raise NotImplementedError
+        if any(not isinstance(columna, str) for columna in datos):
+            raise ValueError("Los nombres de columna de la entidad deben ser texto")
 
-    @abstractmethod
-    def eliminar(self, id: int) -> bool:
-        raise NotImplementedError
+        columnas_permitidas = {*self._columnas, self._clave_primaria}
+        columnas_desconocidas = datos.keys() - columnas_permitidas
+        if columnas_desconocidas:
+            raise ValueError(
+                "La entidad contiene columnas no configuradas: "
+                + ", ".join(sorted(columnas_desconocidas))
+            )
+        return datos
+
+    @staticmethod
+    def _esIdentificadorValido(identificador: str) -> bool:
+        return (
+            isinstance(identificador, str)
+            and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", identificador) is not None
+        )
