@@ -5,6 +5,7 @@ from tkinter import ttk
 from ..Aplicacion.ControladorInventario import ControladorInventario
 from ..Dominio.TipoMovimiento import TipoMovimiento
 from .Tema import agregar_campo, crear_tabla
+from .ValidacionFormulario import crear_item_movimiento, entero_positivo
 from .VistaBase import VistaBase
 
 
@@ -33,6 +34,8 @@ class VistaMovimientoStock(VistaBase):
         self.controlador = controlador
         self.abrir_transferencias = abrir_transferencias
         self.tipo = tk.StringVar(master=self, value="Entrada")
+        self._tipo_confirmado = "Entrada"
+        self._items: list[dict[str, int]] = []
         self._variables = {
             campo: tk.StringVar(master=self)
             for campo in (
@@ -74,6 +77,7 @@ class VistaMovimientoStock(VistaBase):
             state="readonly",
         )
         tipo.grid(row=0, column=1, sticky="ew", padx=(0, 12), pady=7)
+        tipo.bind("<<ComboboxSelected>>", self._cambio_tipo)
         formulario.columnconfigure(1, weight=1)
 
         campos = (
@@ -99,9 +103,9 @@ class VistaMovimientoStock(VistaBase):
         )
         ttk.Button(
             formulario,
-            text="Registrar movimiento",
+            text="Agregar línea",
             style="Primary.TButton",
-            command=self.registrar,
+            command=self.agregar_linea,
         ).grid(
             row=len(campos) + 2,
             column=0,
@@ -110,11 +114,42 @@ class VistaMovimientoStock(VistaBase):
             padx=12,
             pady=(10, 4),
         )
+        lineas = ttk.LabelFrame(
+            operaciones,
+            text="Líneas del movimiento",
+            padding=(8, 8),
+        )
+        lineas.grid(row=1, column=0, sticky="nsew", pady=(12, 0))
+        lineas.columnconfigure(0, weight=1)
+        operaciones.rowconfigure(1, weight=1)
+        marco_lineas, self.tabla_lineas = crear_tabla(
+            lineas,
+            (
+                ("producto", "ID producto", 85),
+                ("seccion", "ID sección", 85),
+                ("cantidad", "Cantidad / conteo", 115),
+            ),
+            alto=6,
+        )
+        marco_lineas.grid(row=0, column=0, sticky="nsew")
+        acciones_lineas = ttk.Frame(lineas)
+        acciones_lineas.grid(row=1, column=0, sticky="e", pady=(8, 0))
+        ttk.Button(
+            acciones_lineas,
+            text="Quitar línea seleccionada",
+            command=self.quitar_linea,
+        ).pack(side="left", padx=(0, 8))
+        ttk.Button(
+            acciones_lineas,
+            text="Registrar movimiento",
+            style="Primary.TButton",
+            command=self.registrar,
+        ).pack(side="left")
         ttk.Button(
             operaciones,
             text="Transferir entre bodegas",
             command=self.abrir_transferencias,
-        ).grid(row=1, column=0, sticky="ew", pady=(12, 0))
+        ).grid(row=2, column=0, sticky="ew", pady=(12, 0))
 
         panel_stock = ttk.LabelFrame(
             self.contenido,
@@ -146,52 +181,32 @@ class VistaMovimientoStock(VistaBase):
 
     def registrar(self) -> None:
         try:
-            bodega_id = self.entero(
+            bodega_id = entero_positivo(
                 self._valor("bodega_id"),
                 "El ID de la bodega",
-            )
-            producto_id = self.entero(
-                self._valor("producto_id"),
-                "El ID del producto",
-            )
-            seccion_id = self.entero(
-                self._valor("seccion_id"),
-                "El ID de la sección",
-            )
-            cantidad = self.entero(
-                self._valor("cantidad"),
-                "La cantidad",
             )
         except ValueError as exc:
             self.mostrar_error(exc)
             return
 
+        if not self._items:
+            self.mostrar_error(
+                ValueError("Agrega al menos una línea al movimiento")
+            )
+            return
         tipo = self._TIPOS[self.tipo.get()]
         if tipo is TipoMovimiento.CONCILIACION:
-            item = {
-                "producto_id": producto_id,
-                "seccion_bodega_id": seccion_id,
-                "cantidad_real": cantidad,
-            }
             operacion = lambda: self.controlador.registrarConciliacion(
-                bodega_id,
-                [item],
+                bodega_id, list(self._items)
             )
         else:
-            item = {
-                "producto_id": producto_id,
-                "seccion_bodega_id": seccion_id,
-                "cantidad": cantidad,
-            }
             if tipo is TipoMovimiento.ENTRADA:
                 operacion = lambda: self.controlador.registrarEntrada(
-                    bodega_id,
-                    [item],
+                    bodega_id, list(self._items)
                 )
             else:
                 operacion = lambda: self.controlador.registrarSalida(
-                    bodega_id,
-                    [item],
+                    bodega_id, list(self._items)
                 )
         ok, movimiento_id = self.ejecutar(
             operacion,
@@ -200,7 +215,75 @@ class VistaMovimientoStock(VistaBase):
         if ok:
             self.informar(f"Movimiento registrado con ID {movimiento_id}.")
             self._limpiar_campos()
+            self._items.clear()
+            self._actualizar_tabla_lineas()
             self.cargar_stock()
+
+    def agregar_linea(self) -> None:
+        tipo = self._TIPOS[self.tipo.get()]
+        try:
+            item = crear_item_movimiento(
+                tipo,
+                self._valor("producto_id"),
+                self._valor("seccion_id"),
+                self._valor("cantidad"),
+            )
+        except ValueError as exc:
+            self.mostrar_error(exc)
+            return
+        clave = (item["producto_id"], item["seccion_bodega_id"])
+        if any(
+            (existente["producto_id"], existente["seccion_bodega_id"]) == clave
+            for existente in self._items
+        ):
+            self.mostrar_error(
+                ValueError("Ese producto ya está agregado para la misma sección")
+            )
+            return
+        self._items.append(item)
+        self._actualizar_tabla_lineas()
+        for campo in ("producto_id", "seccion_id", "cantidad"):
+            self._variables[campo].set("")
+
+    def quitar_linea(self) -> None:
+        seleccion = self.tabla_lineas.selection()
+        if not seleccion:
+            self.informar("Selecciona una línea para quitarla.")
+            return
+        indice = int(seleccion[0])
+        del self._items[indice]
+        self._actualizar_tabla_lineas()
+
+    def _actualizar_tabla_lineas(self) -> None:
+        self.tabla_lineas.delete(*self.tabla_lineas.get_children())
+        nombre_cantidad = (
+            "cantidad_real"
+            if self._TIPOS[self.tipo.get()] is TipoMovimiento.CONCILIACION
+            else "cantidad"
+        )
+        for indice, item in enumerate(self._items):
+            self.tabla_lineas.insert(
+                "",
+                "end",
+                iid=str(indice),
+                values=(
+                    item["producto_id"],
+                    item["seccion_bodega_id"],
+                    item[nombre_cantidad],
+                ),
+            )
+
+    def _cambio_tipo(self, _evento=None) -> None:
+        nuevo_tipo = self.tipo.get()
+        if self._items and not self.confirmar(
+            "Cambiar el tipo eliminará las líneas capturadas. ¿Continuar?"
+        ):
+            self.tipo.set(self._tipo_confirmado)
+            return
+        if self._items:
+            self._items.clear()
+            self._actualizar_tabla_lineas()
+        self._tipo_confirmado = nuevo_tipo
 
     def cargar_stock(self) -> None:
         ok, filas = self.ejecutar(

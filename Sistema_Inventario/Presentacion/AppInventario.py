@@ -109,6 +109,7 @@ class AppInventario:
         self._mostrar(
             VistaProducto,
             self.controladores["producto"],
+            self.controladores["proveedor"],
             self.mostrar_menu,
             self._reportar,
         )

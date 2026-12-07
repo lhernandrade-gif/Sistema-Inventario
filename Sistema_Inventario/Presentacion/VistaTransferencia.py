@@ -4,6 +4,7 @@ from tkinter import ttk
 
 from ..Aplicacion.ControladorInventario import ControladorInventario
 from .Tema import agregar_campo
+from .ValidacionFormulario import crear_item_transferencia, entero_positivo
 from .VistaBase import VistaBase
 
 
@@ -23,6 +24,7 @@ class VistaTransferencia(VistaBase):
             reportar,
         )
         self.controlador = controlador
+        self._items: list[dict[str, int]] = []
         self._variables = {
             campo: tk.StringVar(master=self)
             for campo in (
@@ -38,12 +40,13 @@ class VistaTransferencia(VistaBase):
 
     def _construir(self) -> None:
         self.contenido.columnconfigure(0, weight=1)
+        self.contenido.rowconfigure(1, weight=1)
         formulario = ttk.LabelFrame(
             self.contenido,
             text="Datos de la transferencia",
             padding=(8, 14),
         )
-        formulario.pack(fill="x", anchor="n")
+        formulario.grid(row=0, column=0, sticky="ew")
 
         ttk.Label(
             formulario,
@@ -101,9 +104,9 @@ class VistaTransferencia(VistaBase):
         )
         ttk.Button(
             formulario,
-            text="Registrar transferencia",
+            text="Agregar línea",
             style="Primary.TButton",
-            command=self.registrar,
+            command=self.agregar_linea,
         ).grid(
             row=9,
             column=0,
@@ -112,46 +115,62 @@ class VistaTransferencia(VistaBase):
             padx=12,
             pady=(14, 4),
         )
+        lineas = ttk.LabelFrame(
+            self.contenido,
+            text="Productos a transferir",
+            padding=(10, 10),
+        )
+        lineas.grid(row=1, column=0, sticky="nsew", pady=(12, 0))
+        lineas.columnconfigure(0, weight=1)
+        marco_tabla, self.tabla_lineas = crear_tabla(
+            lineas,
+            (
+                ("producto", "ID producto", 100),
+                ("origen", "ID sección origen", 130),
+                ("destino", "ID sección destino", 140),
+                ("cantidad", "Cantidad", 100),
+            ),
+            alto=6,
+        )
+        marco_tabla.grid(row=0, column=0, sticky="nsew")
+        acciones = ttk.Frame(lineas)
+        acciones.grid(row=1, column=0, sticky="e", pady=(8, 0))
+        ttk.Button(
+            acciones,
+            text="Quitar línea seleccionada",
+            command=self.quitar_linea,
+        ).pack(side="left", padx=(0, 8))
+        ttk.Button(
+            acciones,
+            text="Registrar transferencia",
+            style="Primary.TButton",
+            command=self.registrar,
+        ).pack(side="left")
 
     def registrar(self) -> None:
         try:
-            bodega_origen = self.entero(
+            bodega_origen = entero_positivo(
                 self._valor("bodega_origen"),
                 "La bodega de origen",
             )
-            seccion_origen = self.entero(
-                self._valor("seccion_origen"),
-                "La sección de origen",
-            )
-            bodega_destino = self.entero(
+            bodega_destino = entero_positivo(
                 self._valor("bodega_destino"),
                 "La bodega de destino",
             )
-            seccion_destino = self.entero(
-                self._valor("seccion_destino"),
-                "La sección de destino",
-            )
-            producto_id = self.entero(
-                self._valor("producto_id"),
-                "El ID del producto",
-            )
-            cantidad = self.entero(self._valor("cantidad"), "La cantidad")
         except ValueError as exc:
             self.mostrar_error(exc)
             return
 
+        if not self._items:
+            self.mostrar_error(
+                ValueError("Agrega al menos un producto a la transferencia")
+            )
+            return
         ok, movimiento_id = self.ejecutar(
             lambda: self.controlador.registrarTransferencia(
                 bodega_origen,
                 bodega_destino,
-                [
-                    {
-                        "producto_id": producto_id,
-                        "seccion_origen_id": seccion_origen,
-                        "seccion_destino_id": seccion_destino,
-                        "cantidad": cantidad,
-                    }
-                ],
+                list(self._items),
             ),
             "Transferencia registrada.",
         )
@@ -159,6 +178,71 @@ class VistaTransferencia(VistaBase):
             self.informar(f"Transferencia registrada con ID {movimiento_id}.")
             for variable in self._variables.values():
                 variable.set("")
+            self._items.clear()
+            self._actualizar_tabla_lineas()
+
+    def agregar_linea(self) -> None:
+        try:
+            item = crear_item_transferencia(
+                self._valor("producto_id"),
+                self._valor("seccion_origen"),
+                self._valor("seccion_destino"),
+                self._valor("cantidad"),
+            )
+        except ValueError as exc:
+            self.mostrar_error(exc)
+            return
+        clave_origen = (item["producto_id"], item["seccion_origen_id"])
+        clave_destino = (item["producto_id"], item["seccion_destino_id"])
+        if any(
+            (existente["producto_id"], existente["seccion_origen_id"])
+            == clave_origen
+            or (
+                existente["producto_id"],
+                existente["seccion_destino_id"],
+            )
+            == clave_destino
+            for existente in self._items
+        ):
+            self.mostrar_error(
+                ValueError(
+                    "No se puede repetir el producto en una sección de origen "
+                    "o destino"
+                )
+            )
+            return
+        self._items.append(item)
+        self._actualizar_tabla_lineas()
+        for campo in (
+            "producto_id",
+            "seccion_origen",
+            "seccion_destino",
+            "cantidad",
+        ):
+            self._variables[campo].set("")
+
+    def quitar_linea(self) -> None:
+        seleccion = self.tabla_lineas.selection()
+        if not seleccion:
+            self.informar("Selecciona una línea para quitarla.")
+            return
+        del self._items[int(seleccion[0])]
+        self._actualizar_tabla_lineas()
+
+    def _actualizar_tabla_lineas(self) -> None:
+        self.tabla_lineas.delete(*self.tabla_lineas.get_children())
+        for indice, item in enumerate(self._items):
+            self.tabla_lineas.insert(
+                "",
+                "end",
+                iid=str(indice),
+                values=(
+                    item["producto_id"],
+                    item["seccion_origen_id"],
+                    item["seccion_destino_id"],
+                    item["cantidad"],
+                ),
+            )
 
     def _valor(self, campo: str) -> str:
         return self._variables[campo].get().strip()
