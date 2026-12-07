@@ -15,6 +15,7 @@ class ProveedorRepositorio(BaseRepositorio):
             "correo",
             "telefono",
             "persona_contacto",
+            "direccion",
             "activo",
         )
 

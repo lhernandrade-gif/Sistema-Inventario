@@ -47,8 +47,8 @@ presupone políticas de roles, autorización ni contenido de informes.
   opcionales. La validación actual requiere texto no vacío para nombre y correo,
   pero no comprueba que el correo tenga formato de dirección electrónica.
 - En las decisiones confirmadas también se incluyó la dirección como dato
-  opcional del proveedor. Ese campo aún no existe en el esquema ni en las
-  entidades/controladores actuales; queda pendiente de implementación.
+  opcional del proveedor. Se recorta, una cadena vacía se trata como `None` y
+  admite hasta 255 caracteres.
 - El nombre de proveedor es único según el índice del esquema, también frente a
   proveedores inactivos. La baja es lógica; los proveedores inactivos pueden
   consultarse/reactivarse, pero no se ofrecen por defecto.
@@ -142,8 +142,9 @@ presupone políticas de roles, autorización ni contenido de informes.
   movimientos, pero aún no hay formularios de interfaz para capturar lotes.
 - La interfaz todavía no incluye la asociación producto-proveedor, comparación
   de costos ni consulta externa de códigos de barras.
-- La dirección opcional del proveedor fue confirmada como dato de contacto, pero
-  todavía no está modelada en el código ni en `schema.sql`.
+- Las bases existentes deben agregar manualmente
+  `proveedor.direccion VARCHAR(255) NULL`; `CREATE TABLE IF NOT EXISTS` no migra
+  esa columna.
 - Usuarios, autenticación, permisos e informes pertenecen al alcance decidido
   del proyecto (sprints 1–4), pero no están implementados en el código actual.
 - No existe un flujo de presentación o controlador para borrar movimientos.

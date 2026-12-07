@@ -7,6 +7,7 @@ class Proveedor:
         telefono: str | None = None,
         persona_contacto: str | None = None,
         activo: bool = True,
+        direccion: str | None = None,
     ) -> None:
         self.id = id
         self.nombre = nombre
@@ -14,3 +15,4 @@ class Proveedor:
         self.telefono = telefono
         self.persona_contacto = persona_contacto
         self.activo = activo
+        self.direccion = direccion

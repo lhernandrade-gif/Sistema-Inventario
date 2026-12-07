@@ -18,6 +18,7 @@ class ControladorProveedorTests(unittest.TestCase):
             " correo@ejemplo.test ",
             " +56 9 1234 5678 ",
             " Ana ",
+            " Av. Siempre Viva 123 ",
         )
 
         self.assertEqual(resultado, 12)
@@ -32,6 +33,7 @@ class ControladorProveedorTests(unittest.TestCase):
                 proveedor.telefono,
                 proveedor.persona_contacto,
                 proveedor.activo,
+                proveedor.direccion,
             ),
             (
                 0,
@@ -40,17 +42,24 @@ class ControladorProveedorTests(unittest.TestCase):
                 "+56 9 1234 5678",
                 "Ana",
                 True,
+                "Av. Siempre Viva 123",
             ),
         )
 
     def test_crear_permite_datos_de_contacto_opcionales_vacios(self) -> None:
         self.repositorio.crear.return_value = 1
 
-        self.controlador.crearProveedor("Proveedor Uno", "correo@ejemplo.test", " ")
+        self.controlador.crearProveedor(
+            "Proveedor Uno",
+            "correo@ejemplo.test",
+            " ",
+            direccion=" ",
+        )
 
         proveedor = self.repositorio.crear.call_args.args[0]
         self.assertIsNone(proveedor.telefono)
         self.assertIsNone(proveedor.persona_contacto)
+        self.assertIsNone(proveedor.direccion)
 
     def test_obtener_convierte_fila_activa_a_entidad_de_dominio(self) -> None:
         self.repositorio.leer.return_value = {
@@ -60,6 +69,7 @@ class ControladorProveedorTests(unittest.TestCase):
             "telefono": None,
             "persona_contacto": None,
             "activo": True,
+            "direccion": "Av. Siempre Viva 123",
         }
 
         resultado = self.controlador.obtenerProveedor(7)
@@ -69,6 +79,7 @@ class ControladorProveedorTests(unittest.TestCase):
             (resultado.id, resultado.nombre, resultado.correo, resultado.activo),
             (7, "Proveedor Uno", "correo@ejemplo.test", True),
         )
+        self.assertEqual(resultado.direccion, "Av. Siempre Viva 123")
         self.repositorio.leer.assert_called_once_with(7)
 
     def test_obtener_oculta_inactivos_salvo_solicitud_explicita(self) -> None:
@@ -79,6 +90,7 @@ class ControladorProveedorTests(unittest.TestCase):
             "telefono": None,
             "persona_contacto": None,
             "activo": False,
+            "direccion": None,
         }
 
         self.assertIsNone(self.controlador.obtenerProveedor(7))
@@ -109,16 +121,30 @@ class ControladorProveedorTests(unittest.TestCase):
 
         resultado = self.controlador.actualizarProveedor(
             7,
-            {"telefono": " 123 ", "persona_contacto": None},
+            {
+                "telefono": " 123 ",
+                "persona_contacto": None,
+                "direccion": " Av. Uno 123 ",
+            },
         )
 
         self.assertEqual(resultado, 1)
         self.repositorio.actualizar.assert_called_once_with(
-            {"id": 7, "telefono": "123", "persona_contacto": None}
+            {
+                "id": 7,
+                "telefono": "123",
+                "persona_contacto": None,
+                "direccion": "Av. Uno 123",
+            }
         )
 
     def test_actualizar_rechaza_correo_vacio_y_campos_no_permitidos(self) -> None:
-        for cambios in ({"correo": " "}, {"activo": False}, {}):
+        for cambios in (
+            {"correo": " "},
+            {"direccion": "x" * 256},
+            {"activo": False},
+            {},
+        ):
             with self.subTest(cambios=cambios):
                 with self.assertRaises(ValueError):
                     self.controlador.actualizarProveedor(7, cambios)
@@ -149,6 +175,14 @@ class ControladorProveedorTests(unittest.TestCase):
                 ValueError,
             ),
             (lambda: self.controlador.crearProveedor("Proveedor", ""), ValueError),
+            (
+                lambda: self.controlador.crearProveedor(
+                    "Proveedor",
+                    "correo@ejemplo.test",
+                    direccion="x" * 256,
+                ),
+                ValueError,
+            ),
             (lambda: self.controlador.obtenerProveedor(True), TypeError),
             (lambda: self.controlador.listarProveedores(1), TypeError),
             (

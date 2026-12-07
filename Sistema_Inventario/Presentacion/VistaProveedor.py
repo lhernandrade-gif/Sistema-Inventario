@@ -33,6 +33,7 @@ class VistaProveedor(VistaBase):
                 "correo",
                 "telefono",
                 "persona_contacto",
+                "direccion",
             )
         }
         self._construir()
@@ -55,6 +56,7 @@ class VistaProveedor(VistaBase):
             ("Correo", "correo"),
             ("Teléfono", "telefono"),
             ("Persona de contacto", "persona_contacto"),
+            ("Dirección", "direccion"),
         )
         for fila, (etiqueta, campo) in enumerate(campos):
             agregar_campo(formulario, etiqueta, self._variables[campo], fila)
@@ -109,10 +111,11 @@ class VistaProveedor(VistaBase):
             listado,
             (
                 ("id", "ID", 55),
-                ("nombre", "Nombre", 170),
-                ("correo", "Correo", 190),
-                ("telefono", "Teléfono", 110),
-                ("estado", "Estado", 75),
+                ("nombre", "Nombre", 140),
+                ("correo", "Correo", 160),
+                ("telefono", "Teléfono", 90),
+                ("direccion", "Dirección", 160),
+                ("estado", "Estado", 70),
             ),
             alto=16,
         )
@@ -131,6 +134,7 @@ class VistaProveedor(VistaBase):
                 self._valor("correo"),
                 self._opcional("telefono"),
                 self._opcional("persona_contacto"),
+                self._opcional("direccion"),
             ),
             "Proveedor creado.",
         )
@@ -152,6 +156,7 @@ class VistaProveedor(VistaBase):
             "correo": self._valor("correo"),
             "telefono": self._opcional("telefono"),
             "persona_contacto": self._opcional("persona_contacto"),
+            "direccion": self._opcional("direccion"),
         }
         ok, filas_actualizadas = self.ejecutar(
             lambda: self.controlador.actualizarProveedor(proveedor_id, cambios),
@@ -214,6 +219,7 @@ class VistaProveedor(VistaBase):
                     proveedor.nombre,
                     proveedor.correo,
                     proveedor.telefono or "—",
+                    proveedor.direccion or "—",
                     "Activo" if proveedor.activo else "Inactivo",
                 ),
             )
@@ -233,6 +239,7 @@ class VistaProveedor(VistaBase):
             "correo": proveedor.correo,
             "telefono": proveedor.telefono,
             "persona_contacto": proveedor.persona_contacto,
+            "direccion": proveedor.direccion,
         }
         for campo, valor in valores.items():
             self._variables[campo].set("" if valor is None else str(valor))
