@@ -28,6 +28,7 @@ from ..Infraestructura.SeccionBodegaRepositorio import (
 from ..Infraestructura.StockRepositorio import StockRepositorio
 from .Tema import FONDO, crear_encabezado, configurar_tema
 from .VistaBodega import VistaBodega
+from .VistaBusqueda import VistaBusqueda
 from .VistaMovimientoStock import VistaMovimientoStock
 from .VistaProducto import VistaProducto
 from .VistaProveedor import VistaProveedor
@@ -105,6 +106,12 @@ class AppInventario:
                 pady=8,
             )
 
+        ttk.Button(
+            pagina,
+            text="Buscar registros",
+            command=self.mostrar_busqueda,
+        ).pack(anchor="e", pady=(14, 0))
+
     def mostrar_productos(self) -> None:
         self._mostrar(
             VistaProducto,
@@ -147,6 +154,14 @@ class AppInventario:
             self._reportar,
         )
 
+    def mostrar_busqueda(self) -> None:
+        self._mostrar(
+            VistaBusqueda,
+            self.controladores["base_datos"],
+            self.mostrar_menu,
+            self._reportar,
+        )
+
     def _mostrar(self, vista: type[ttk.Frame], *argumentos: Any) -> None:
         self._limpiar()
         vista(self.contenedor, *argumentos).pack(fill="both", expand=True)
@@ -171,6 +186,7 @@ def crear_controladores() -> dict[str, Any]:
     detalle_repositorio = DetalleMovimientoRepositorio(base_datos)
 
     return {
+        "base_datos": base_datos,
         "bodega": ControladorBodega(bodega_repositorio, seccion_repositorio),
         "producto": ControladorProducto(
             producto_repositorio,

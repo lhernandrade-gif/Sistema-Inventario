@@ -104,6 +104,67 @@ class ReconexionTests(unittest.TestCase):
         self.assertEqual(cursor.ejecuciones, 1)
 
 
+class BusquedaTablaTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.base_datos = BaseDatos(
+            host="localhost",
+            port=3306,
+            user="test",
+            password="test",
+            database="test",
+        )
+
+    def test_rechaza_tabla_fuera_de_la_lista_permitida(self) -> None:
+        with self.assertRaisesRegex(ValueError, "no está disponible"):
+            self.base_datos.listarAtributosTabla("usuario")
+
+    def test_lista_atributos_reales_de_una_tabla(self) -> None:
+        self.base_datos.ejecutarConsulta = MagicMock(
+            return_value=[
+                {"Field": "id"},
+                {"Field": "nombre"},
+                {"Field": "activo"},
+            ]
+        )
+
+        atributos = self.base_datos.listarAtributosTabla("bodega")
+
+        self.assertEqual(atributos, ("id", "nombre", "activo"))
+
+    def test_busqueda_usa_parametros_y_valida_el_atributo(self) -> None:
+        self.base_datos.ejecutarConsulta = MagicMock(
+            side_effect=[
+                [{"Field": "id"}, {"Field": "nombre"}],
+                [{"id": 3, "nombre": "Central"}],
+            ]
+        )
+
+        filas = self.base_datos.buscarEnTabla(
+            "bodega",
+            "nombre",
+            "central",
+        )
+
+        self.assertEqual(filas, [{"id": 3, "nombre": "Central"}])
+        self.base_datos.ejecutarConsulta.assert_any_call(
+            "DESCRIBE `bodega`"
+        )
+        self.base_datos.ejecutarConsulta.assert_called_with(
+            "SELECT * FROM `bodega` "
+            "WHERE CAST(`nombre` AS CHAR) LIKE %s "
+            "LIMIT %s",
+            ("%central%", 500),
+        )
+
+    def test_busqueda_rechaza_atributo_ajeno_a_la_tabla(self) -> None:
+        self.base_datos.ejecutarConsulta = MagicMock(
+            return_value=[{"Field": "id"}, {"Field": "nombre"}]
+        )
+
+        with self.assertRaisesRegex(ValueError, "no pertenece"):
+            self.base_datos.buscarEnTabla("bodega", "ubicacion", "norte")
+
+
 class TransaccionTests(unittest.TestCase):
     def setUp(self) -> None:
         self.cursor = MagicMock()

@@ -31,6 +31,16 @@ class RollbackError(pymysql.MySQLError):
 
 class BaseDatos:
     _CODIGOS_CONEXION_PERDIDA = frozenset({2006, 2013, 2055})
+    _TABLAS_BUSQUEDA = (
+        "bodega",
+        "proveedor",
+        "producto",
+        "producto_proveedor",
+        "seccion_bodega",
+        "stock",
+        "movimiento_stock",
+        "detalle_movimiento_stock",
+    )
 
     def __init__(
         self,
@@ -81,6 +91,53 @@ class BaseDatos:
                 raise
             finally:
                 self.conexion = None
+
+    def listarTablasBusqueda(self) -> tuple[str, ...]:
+        return self._TABLAS_BUSQUEDA
+
+    def listarAtributosTabla(self, tabla: str) -> tuple[str, ...]:
+        if tabla not in self._TABLAS_BUSQUEDA:
+            raise ValueError("La tabla seleccionada no está disponible para búsqueda")
+        resultado = self.ejecutarConsulta(f"DESCRIBE `{tabla}`")
+        if not isinstance(resultado, list):
+            raise TypeError("La descripción de la tabla no devolvió atributos")
+        atributos: list[str] = []
+        for fila in resultado:
+            nombre = fila.get("Field")
+            if isinstance(nombre, str) and nombre:
+                atributos.append(nombre)
+        if not atributos:
+            raise ValueError("La tabla seleccionada no tiene atributos")
+        return tuple(atributos)
+
+    def buscarEnTabla(
+        self,
+        tabla: str,
+        atributo: str,
+        termino: str,
+        limite: int = 500,
+    ) -> list[dict[str, Any]]:
+        if tabla not in self._TABLAS_BUSQUEDA:
+            raise ValueError("La tabla seleccionada no está disponible para búsqueda")
+        if not isinstance(atributo, str) or not atributo:
+            raise ValueError("Debe seleccionar un atributo")
+        atributos = self.listarAtributosTabla(tabla)
+        if atributo not in atributos:
+            raise ValueError("El atributo seleccionado no pertenece a la tabla")
+        if not isinstance(termino, str) or not termino.strip():
+            raise ValueError("Ingrese un término de búsqueda")
+        if not isinstance(limite, int) or isinstance(limite, bool) or limite < 1:
+            raise ValueError("El límite debe ser un entero positivo")
+
+        sql = (
+            f"SELECT * FROM `{tabla}` "
+            f"WHERE CAST(`{atributo}` AS CHAR) LIKE %s "
+            "LIMIT %s"
+        )
+        resultado = self.ejecutarConsulta(sql, (f"%{termino.strip()}%", limite))
+        if not isinstance(resultado, list):
+            raise TypeError("La búsqueda no devolvió filas")
+        return resultado
 
     def ejecutarConsulta(
         self,
