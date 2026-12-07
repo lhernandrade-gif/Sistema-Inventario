@@ -143,6 +143,8 @@ class AppInventario:
         self._mostrar(
             VistaTransferencia,
             self.controladores["inventario"],
+            self.controladores["bodega"],
+            self.controladores["producto"],
             self.mostrar_inventario,
             self._reportar,
         )
