@@ -21,6 +21,7 @@ class ProductoRepositorio(BaseRepositorio):
             "modelo",
             "descripcion",
             "precio",
+            "activo",
         )
 
     def _obtenerDatos(self, entidad: Any) -> dict[str, Any]:
@@ -28,6 +29,32 @@ class ProductoRepositorio(BaseRepositorio):
         if "codigo_barra" in datos:
             datos["codigo_barra"] = normalizarCodigoBarra(datos["codigo_barra"])
         return datos
+
+    def listarPorEstado(self, activo: bool | None) -> list[dict[str, Any]]:
+        sql = "SELECT * FROM `producto`"
+        parametros: tuple[bool, ...] = ()
+        if activo is not None:
+            if not isinstance(activo, bool):
+                raise TypeError("El estado activo debe ser booleano o None")
+            sql += " WHERE `activo` = %s"
+            parametros = (activo,)
+        resultado = self._ejecutarConsultaTraducida(sql, parametros)
+        if not isinstance(resultado, list):
+            raise TypeError("La consulta no devolvió una lista de filas")
+        return resultado
+
+    def desactivarSiSinStockActivo(self, producto_id: int) -> bool:
+        sql = (
+            "UPDATE `producto` AS p SET p.`activo` = FALSE "
+            "WHERE p.`id` = %s AND NOT EXISTS ("
+            "SELECT 1 FROM `stock` AS s "
+            "WHERE s.`producto_id` = p.`id` AND s.`cantidad` > 0"
+            ")"
+        )
+        resultado = self._ejecutarConsultaTraducida(sql, (producto_id,))
+        if not isinstance(resultado, dict):
+            raise TypeError("La actualización no devolvió un resultado de escritura")
+        return resultado["rowcount"] > 0
 
     def buscarPorCodigoBarra(self, codigo_barra: str) -> dict[str, Any] | None:
         codigos = obtenerCodigosEquivalentes(codigo_barra)

@@ -62,7 +62,13 @@ package "Capa de aplicación (controladores)" as L1 #E3EEE9 {
   }
 
   class ControladorProducto {
-    +gestionarProducto()
+    +crearProducto(nombre, codigo_barra, precio, marca, modelo, descripcion)
+    +obtenerProducto(producto_id, incluir_inactivos)
+    +listarProductos(incluir_inactivos)
+    +actualizarProducto(producto_id, cambios)
+    +desactivarProducto(producto_id)
+    +reactivarProducto(producto_id)
+    +asociarProveedor(producto_id, proveedor_id, costo, moneda)
     +buscarYRegistrarPorCodigo(codigo_barra)
     +calcularPrecios(producto_id, moneda_destino)
   }
@@ -117,6 +123,7 @@ package "Capa de dominio (entidades del modelo ER)" as L2 #EFE7E8 {
     -string nombre
     -string codigo_barra
     -float precio
+    -bool activo
   }
 
   class Stock {
@@ -198,6 +205,8 @@ package "Capa de infraestructura (repositorios CRUD, MySQL y APIs)" as L3 #E2EAE
   }
   class ProductoRepository {
     +buscarPorCodigoBarra(codigo_barra)
+    +listarPorEstado(activo)
+    +desactivarSiSinStockActivo(producto_id)
   }
   class SeccionBodegaRepository {
     +listarPorBodega(bodega_id, incluir_inactivas)

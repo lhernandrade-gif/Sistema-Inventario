@@ -26,15 +26,8 @@ class APIConversorMoneda:
             raise TypeError("El monto debe ser de tipo Decimal")
         if not monto.is_finite():
             raise ValueError("El monto debe ser un Decimal finito")
-        if not isinstance(origen, str) or not isinstance(destino, str):
-            raise TypeError("Los códigos de moneda deben ser texto")
-
-        codigo_origen = origen.strip().upper()
-        codigo_destino = destino.strip().upper()
-        if codigo_origen not in self._MONEDAS_ADMITIDAS:
-            raise ValueError(f"Moneda de origen no admitida: {codigo_origen}")
-        if codigo_destino not in self._MONEDAS_ADMITIDAS:
-            raise ValueError(f"Moneda de destino no admitida: {codigo_destino}")
+        codigo_origen = self.normalizarMoneda(origen, "moneda de origen")
+        codigo_destino = self.normalizarMoneda(destino, "moneda de destino")
 
         if codigo_origen == codigo_destino:
             return monto
@@ -52,6 +45,17 @@ class APIConversorMoneda:
             )
         except InvalidOperation as exc:
             raise ValueError("El monto convertido excede la precisión disponible") from exc
+
+    @classmethod
+    def normalizarMoneda(cls, codigo: str, campo: str = "moneda") -> str:
+        if not isinstance(codigo, str):
+            raise TypeError("Los códigos de moneda deben ser texto")
+        codigo_normalizado = codigo.strip().upper()
+        if codigo_normalizado not in cls._MONEDAS_ADMITIDAS:
+            raise ValueError(
+                f"{campo.capitalize()} no admitida: {codigo_normalizado}"
+            )
+        return codigo_normalizado
 
     def _consultarTasa(self, origen: str, destino: str) -> Decimal:
         url = f"{self._URL_BASE}/{origen.lower()}/{destino.lower()}"

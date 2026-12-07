@@ -8,6 +8,7 @@ class Producto:
         marca: str | None = None,
         modelo: str | None = None,
         descripcion: str | None = None,
+        activo: bool = True,
     ) -> None:
         self.id = id
         self.nombre = nombre
@@ -16,3 +17,4 @@ class Producto:
         self.marca = marca
         self.modelo = modelo
         self.descripcion = descripcion
+        self.activo = activo
