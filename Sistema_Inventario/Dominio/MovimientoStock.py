@@ -10,8 +10,8 @@ class MovimientoStock:
         id: int,
         tipo_movimiento: TipoMovimiento,
         fecha: date,
-        origen_bodega_id: int,
-        destino_bodega_id: int,
+        origen_bodega_id: int | None,
+        destino_bodega_id: int | None,
     ) -> None:
         self.id = id
         self.tipo_movimiento = tipo_movimiento
@@ -30,8 +30,13 @@ class MovimientoStock:
             int,
         ):
             raise TypeError("La cantidad del detalle debe ser un entero")
-        if detalle.cantidad <= 0:
-            raise ValueError("La cantidad del detalle debe ser positiva")
+        if detalle.cantidad < 0 or (
+            detalle.cantidad == 0
+            and self.tipo_movimiento is not TipoMovimiento.CONCILIACION
+        ):
+            raise ValueError(
+                "La cantidad debe ser positiva, salvo el conteo cero en conciliaciones"
+            )
         if any(
             detalle_existente.stock_id == detalle.stock_id
             for detalle_existente in self.detalles

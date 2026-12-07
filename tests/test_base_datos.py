@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, Mock, patch
 
 import pymysql
 
@@ -102,6 +102,48 @@ class ReconexionTests(unittest.TestCase):
 
         self.assertIsNone(base_datos.conexion)
         self.assertEqual(cursor.ejecuciones, 1)
+
+
+class TransaccionTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.cursor = MagicMock()
+        self.cursor.__enter__.return_value = self.cursor
+        self.cursor.__exit__.return_value = False
+        self.conexion = Mock()
+        self.conexion.cursor.return_value = self.cursor
+        self.base_datos = BaseDatos(
+            host="localhost",
+            port=3306,
+            user="test",
+            password="test",
+            database="test",
+        )
+        self.base_datos.conexion = self.conexion
+
+    def test_confirma_solo_despues_de_completar_la_operacion(self) -> None:
+        def completar(cursor: Mock) -> str:
+            cursor.execute("UPDATE t SET valor = 1")
+            return "hecho"
+
+        resultado = self.base_datos.ejecutarTransaccion(completar)
+
+        self.assertEqual(resultado, "hecho")
+        self.cursor.execute.assert_called_once_with(
+            "UPDATE t SET valor = 1"
+        )
+        self.conexion.commit.assert_called_once_with()
+        self.conexion.rollback.assert_not_called()
+
+    def test_revierte_si_falla_una_operacion(self) -> None:
+        def fallar(cursor: Mock) -> None:
+            cursor.execute("UPDATE t SET valor = 1")
+            raise ValueError("fallo simulado")
+
+        with self.assertRaisesRegex(ValueError, "fallo simulado"):
+            self.base_datos.ejecutarTransaccion(fallar)
+
+        self.conexion.rollback.assert_called_once_with()
+        self.conexion.commit.assert_not_called()
 
 
 if __name__ == "__main__":

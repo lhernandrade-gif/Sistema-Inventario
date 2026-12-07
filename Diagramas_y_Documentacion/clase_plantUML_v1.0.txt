@@ -161,8 +161,8 @@ package "Capa de dominio (entidades del modelo ER)" as L2 #EFE7E8 {
     -int id
     -TipoMovimiento tipo_movimiento
     -date fecha
-    -int origen_bodega_id
-    -int destino_bodega_id
+    -int | None origen_bodega_id
+    -int | None destino_bodega_id
     +agregarDetalle(detalle)
   }
 
@@ -187,6 +187,7 @@ package "Capa de infraestructura (repositorios CRUD, MySQL y APIs)" as L3 #E2EAE
     +conectar()
     +desconectar()
     +ejecutarConsulta(sql, params)
+    +ejecutarTransaccion(operacion)
   }
 
   abstract class BaseRepository <<abstract>> {
@@ -195,6 +196,10 @@ package "Capa de infraestructura (repositorios CRUD, MySQL y APIs)" as L3 #E2EAE
     +leer(id)
     +actualizar(entidad)
     +eliminar(id)
+    +crearEnTransaccion(entidad, cursor)
+    +leerEnTransaccion(id, cursor, bloquear)
+    +actualizarEnTransaccion(entidad, cursor)
+    +ejecutarTransaccion(operacion)
   }
 
   class ProveedorRepository {
@@ -219,6 +224,8 @@ package "Capa de infraestructura (repositorios CRUD, MySQL y APIs)" as L3 #E2EAE
   }
   class StockRepository {
     +buscarPorProductoYSeccion(producto_id, seccion_id)
+    +buscarPorProductoYSeccionEnTransaccion(producto_id, seccion_id, cursor, bloquear)
+    +consultarStock(filtros, incluir_inactivos)
   }
   class MovimientoStockRepository {
     +listarPorTipo(tipo)

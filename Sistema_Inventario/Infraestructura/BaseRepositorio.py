@@ -1,11 +1,15 @@
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
 import re
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable, TypeVar
 
 import pymysql
+from pymysql.cursors import Cursor
 
 from .BaseDatos import BaseDatos, RollbackError
+
+
+T = TypeVar("T")
 
 
 class ErrorPersistencia(Exception):
@@ -39,65 +43,27 @@ class BaseRepositorio(ABC):
         raise NotImplementedError
 
     def crear(self, entidad: Any) -> int:
-        self._validarConfiguracion()
-        datos = self._obtenerDatos(entidad)
-        columnas = [columna for columna in self._columnas if columna in datos]
-        if not columnas:
-            raise ValueError("La entidad no contiene columnas para insertar")
-
-        columnas_sql = ", ".join(f"`{columna}`" for columna in columnas)
-        marcadores = ", ".join("%s" for _ in columnas)
-        sql = (
-            f"INSERT INTO `{self._tabla}` ({columnas_sql}) "
-            f"VALUES ({marcadores})"
-        )
+        sql, parametros = self._construirInsercion(entidad)
         resultado = self._ejecutarConsultaTraducida(
             sql,
-            tuple(datos[columna] for columna in columnas),
+            parametros,
         )
         if not isinstance(resultado, dict):
             raise TypeError("La inserción no devolvió un resultado de escritura")
         return resultado["lastrowid"]
 
     def leer(self, id: int) -> dict[str, Any] | None:
-        self._validarConfiguracion()
-        if id is None:
-            raise ValueError("El identificador no puede ser None")
-
-        sql = (
-            f"SELECT * FROM `{self._tabla}` "
-            f"WHERE `{self._clave_primaria}` = %s LIMIT 1"
-        )
-        resultado = self._ejecutarConsultaTraducida(sql, (id,))
+        sql, parametros = self._construirLectura(id)
+        resultado = self._ejecutarConsultaTraducida(sql, parametros)
         if not isinstance(resultado, list):
             raise TypeError("La consulta de lectura no devolvió filas")
         return resultado[0] if resultado else None
 
     def actualizar(self, entidad: Any) -> int:
-        self._validarConfiguracion()
-        datos = self._obtenerDatos(entidad)
-        if self._clave_primaria not in datos or datos[self._clave_primaria] is None:
-            raise ValueError(
-                f"La entidad debe incluir `{self._clave_primaria}` para actualizarse"
-            )
-
-        columnas = [
-            columna
-            for columna in self._columnas
-            if columna in datos
-        ]
-        if not columnas:
-            raise ValueError("La entidad no contiene columnas para actualizar")
-
-        asignaciones = ", ".join(f"`{columna}` = %s" for columna in columnas)
-        sql = (
-            f"UPDATE `{self._tabla}` SET {asignaciones} "
-            f"WHERE `{self._clave_primaria}` = %s"
-        )
+        sql, parametros = self._construirActualizacion(entidad)
         resultado = self._ejecutarConsultaTraducida(
             sql,
-            tuple(datos[columna] for columna in columnas)
-            + (datos[self._clave_primaria],),
+            parametros,
         )
         if not isinstance(resultado, dict):
             raise TypeError("La actualización no devolvió un resultado de escritura")
@@ -116,6 +82,90 @@ class BaseRepositorio(ABC):
         if not isinstance(resultado, dict):
             raise TypeError("La eliminación no devolvió un resultado de escritura")
         return resultado["rowcount"] > 0
+
+    def ejecutarTransaccion(self, operacion: Callable[[Cursor], T]) -> T:
+        return self.db.ejecutarTransaccion(operacion)
+
+    def crearEnTransaccion(self, entidad: Any, cursor: Cursor) -> int:
+        sql, parametros = self._construirInsercion(entidad)
+        self._ejecutarCursorTraducido(cursor, sql, parametros)
+        return cursor.lastrowid
+
+    def leerEnTransaccion(
+        self,
+        id: int,
+        cursor: Cursor,
+        bloquear: bool = False,
+    ) -> dict[str, Any] | None:
+        if not isinstance(bloquear, bool):
+            raise TypeError("bloquear debe ser booleano")
+        sql, parametros = self._construirLectura(id, bloquear)
+        self._ejecutarCursorTraducido(cursor, sql, parametros)
+        fila = cursor.fetchone()
+        if fila is None:
+            return None
+        if not isinstance(fila, dict):
+            raise TypeError("La lectura transaccional no devolvió una fila")
+        return fila
+
+    def actualizarEnTransaccion(self, entidad: Any, cursor: Cursor) -> int:
+        sql, parametros = self._construirActualizacion(entidad)
+        self._ejecutarCursorTraducido(cursor, sql, parametros)
+        return cursor.rowcount
+
+    def _construirInsercion(self, entidad: Any) -> tuple[str, tuple[Any, ...]]:
+        self._validarConfiguracion()
+        datos = self._obtenerDatos(entidad)
+        columnas = [columna for columna in self._columnas if columna in datos]
+        if not columnas:
+            raise ValueError("La entidad no contiene columnas para insertar")
+        columnas_sql = ", ".join(f"`{columna}`" for columna in columnas)
+        marcadores = ", ".join("%s" for _ in columnas)
+        sql = (
+            f"INSERT INTO `{self._tabla}` ({columnas_sql}) "
+            f"VALUES ({marcadores})"
+        )
+        parametros = tuple(datos[columna] for columna in columnas)
+        return sql, parametros
+
+    def _construirLectura(
+        self,
+        id: int,
+        bloquear: bool = False,
+    ) -> tuple[str, tuple[int]]:
+        self._validarConfiguracion()
+        if id is None:
+            raise ValueError("El identificador no puede ser None")
+        sql = (
+            f"SELECT * FROM `{self._tabla}` "
+            f"WHERE `{self._clave_primaria}` = %s LIMIT 1"
+        )
+        if bloquear:
+            sql += " FOR UPDATE"
+        return sql, (id,)
+
+    def _construirActualizacion(
+        self,
+        entidad: Any,
+    ) -> tuple[str, tuple[Any, ...]]:
+        self._validarConfiguracion()
+        datos = self._obtenerDatos(entidad)
+        if self._clave_primaria not in datos or datos[self._clave_primaria] is None:
+            raise ValueError(
+                f"La entidad debe incluir `{self._clave_primaria}` para actualizarse"
+            )
+        columnas = [columna for columna in self._columnas if columna in datos]
+        if not columnas:
+            raise ValueError("La entidad no contiene columnas para actualizar")
+        asignaciones = ", ".join(f"`{columna}` = %s" for columna in columnas)
+        sql = (
+            f"UPDATE `{self._tabla}` SET {asignaciones} "
+            f"WHERE `{self._clave_primaria}` = %s"
+        )
+        parametros = tuple(datos[columna] for columna in columnas) + (
+            datos[self._clave_primaria],
+        )
+        return sql, parametros
 
     def _ejecutarConsultaTraducida(
         self,
@@ -138,6 +188,25 @@ class BaseRepositorio(ABC):
         except (TypeError, ValueError) as exc:
             raise ErrorPersistencia(
                 "Los datos o parámetros de la operación no son válidos",
+                exc,
+            ) from exc
+
+    @staticmethod
+    def _ejecutarCursorTraducido(
+        cursor: Cursor,
+        sql: str,
+        params: Iterable[Any] | Mapping[str, Any] | None = None,
+    ) -> None:
+        try:
+            cursor.execute(sql, params)
+        except pymysql.MySQLError as exc:
+            raise ErrorPersistencia(
+                "No fue posible completar la operación transaccional",
+                exc,
+            ) from exc
+        except (TypeError, ValueError) as exc:
+            raise ErrorPersistencia(
+                "Los datos o parámetros de la operación transaccional no son válidos",
                 exc,
             ) from exc
 

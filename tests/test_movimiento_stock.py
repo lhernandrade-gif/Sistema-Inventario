@@ -41,6 +41,19 @@ class MovimientoStockTests(unittest.TestCase):
 
         self.assertEqual(self.movimiento.detalles, [])
 
+    def test_conciliacion_permite_registrar_conteo_cero(self) -> None:
+        movimiento = MovimientoStock(
+            2,
+            TipoMovimiento.CONCILIACION,
+            date(2026, 12, 7),
+            None,
+            None,
+        )
+
+        movimiento.agregarDetalle(Detalle_MovimientoStock(1, 2, 4, 0))
+
+        self.assertEqual(movimiento.detalles[0].cantidad, 0)
+
     def test_agregar_detalle_rechaza_stock_duplicado(self) -> None:
         primer_detalle = Detalle_MovimientoStock(1, 1, 4, 6)
         segundo_detalle = Detalle_MovimientoStock(2, 1, 4, 3)

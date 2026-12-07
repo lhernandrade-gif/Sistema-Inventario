@@ -11,8 +11,9 @@ CREATE TABLE IF NOT EXISTS bodega (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- CREATE TABLE IF NOT EXISTS no altera tablas existentes: agregar manualmente
--- `activo` a bodega, seccion_bodega y producto, y adaptar proveedor al esquema
--- de datos de contacto indicado abajo antes de usar esta versión.
+-- `activo` a bodega, seccion_bodega y producto, adaptar proveedor al esquema
+-- de datos de contacto indicado abajo y permitir cantidad cero en detalles de
+-- conciliación antes de usar esta versión.
 CREATE TABLE IF NOT EXISTS proveedor (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     nombre VARCHAR(150) NOT NULL,
@@ -117,5 +118,5 @@ CREATE TABLE IF NOT EXISTS detalle_movimiento_stock (
     CONSTRAINT fk_detalle_movimiento_stock_stock
         FOREIGN KEY (stock_id) REFERENCES stock (id)
         ON UPDATE CASCADE ON DELETE RESTRICT,
-    CONSTRAINT chk_detalle_movimiento_cantidad CHECK (cantidad > 0)
+    CONSTRAINT chk_detalle_movimiento_cantidad CHECK (cantidad >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

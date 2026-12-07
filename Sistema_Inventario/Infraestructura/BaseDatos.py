@@ -1,10 +1,14 @@
 import os
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Iterable, Mapping
+from typing import Any, Iterable, Mapping, TypeVar
 
 import pymysql
 from dotenv import load_dotenv
 from pymysql.cursors import DictCursor
+
+
+T = TypeVar("T")
 
 
 load_dotenv(
@@ -111,6 +115,37 @@ class BaseDatos:
                     self._invalidarConexion(conexion)
                 raise RollbackError(exc, rollback_error) from exc
             if self._esConexionPerdida(exc):
+                self._invalidarConexion(conexion)
+            raise
+
+    def ejecutarTransaccion(
+        self,
+        operacion: Callable[[pymysql.cursors.Cursor], T],
+    ) -> T:
+        if not callable(operacion):
+            raise TypeError("La operación transaccional debe ser invocable")
+
+        conexion = self.conectar()
+        try:
+            with conexion.cursor() as cursor:
+                resultado = operacion(cursor)
+            conexion.commit()
+            return resultado
+        except Exception as exc:
+            error_original = getattr(exc, "error_original", exc)
+            try:
+                conexion.rollback()
+            except pymysql.MySQLError as rollback_error:
+                if (
+                    self._esConexionPerdida(exc)
+                    or self._esConexionPerdida(error_original)
+                    or self._esConexionPerdida(rollback_error)
+                ):
+                    self._invalidarConexion(conexion)
+                raise RollbackError(exc, rollback_error) from exc
+            if self._esConexionPerdida(exc) or self._esConexionPerdida(
+                error_original
+            ):
                 self._invalidarConexion(conexion)
             raise
 
