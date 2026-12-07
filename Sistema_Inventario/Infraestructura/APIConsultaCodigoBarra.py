@@ -8,6 +8,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from ..Dominio.CodigoBarra import normalizarCodigoBarra
+
 
 class ErrorConsultaCodigoBarra(Exception):
     """Error controlado al consultar UPCitemDB."""
@@ -24,12 +26,7 @@ class APIConsultaCodigoBarra:
         self,
         codigo_barra: str,
     ) -> dict[str, str | None] | None:
-        if not isinstance(codigo_barra, str):
-            raise TypeError("El código de barras debe ser texto")
-
-        codigo = codigo_barra.strip()
-        if not codigo:
-            raise ValueError("El código de barras no puede estar vacío")
+        codigo = normalizarCodigoBarra(codigo_barra)
 
         self._validarLimiteSolicitudes()
         url = f"{self._URL_BASE}?{urlencode({'upc': codigo})}"
@@ -104,12 +101,12 @@ class APIConsultaCodigoBarra:
 
         item = items[0]
         nombre = cls._textoRequerido(item, "title")
-        if codigo_consultado.isdigit() and len(codigo_consultado) == 12:
-            codigo_normalizado = f"0{codigo_consultado}"
-        elif codigo_consultado.isdigit() and len(codigo_consultado) in (13, 14):
+        if codigo_consultado.isdigit() and len(codigo_consultado) in (13, 14):
             codigo_normalizado = codigo_consultado
         else:
-            codigo_normalizado = cls._textoRequerido(item, "ean")
+            codigo_normalizado = normalizarCodigoBarra(
+                cls._textoRequerido(item, "ean")
+            )
             if not codigo_normalizado.isdigit() or len(codigo_normalizado) != 13:
                 raise ErrorConsultaCodigoBarra(
                     "UPCitemDB no devolvió un EAN-13 válido"

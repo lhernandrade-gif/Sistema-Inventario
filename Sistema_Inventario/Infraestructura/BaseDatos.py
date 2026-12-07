@@ -26,6 +26,8 @@ class RollbackError(pymysql.MySQLError):
 
 
 class BaseDatos:
+    _CODIGOS_CONEXION_PERDIDA = frozenset({2006, 2013, 2055})
+
     def __init__(
         self,
         host: str | None = None,
@@ -103,5 +105,26 @@ class BaseDatos:
             try:
                 conexion.rollback()
             except pymysql.MySQLError as rollback_error:
+                if self._esConexionPerdida(exc) or self._esConexionPerdida(
+                    rollback_error
+                ):
+                    self._invalidarConexion(conexion)
                 raise RollbackError(exc, rollback_error) from exc
+            if self._esConexionPerdida(exc):
+                self._invalidarConexion(conexion)
             raise
+
+    @classmethod
+    def _esConexionPerdida(cls, error: BaseException) -> bool:
+        return (
+            isinstance(error, pymysql.MySQLError)
+            and bool(error.args)
+            and error.args[0] in cls._CODIGOS_CONEXION_PERDIDA
+        )
+
+    def _invalidarConexion(
+        self,
+        conexion: pymysql.connections.Connection,
+    ) -> None:
+        if self.conexion is conexion:
+            self.conexion = None
