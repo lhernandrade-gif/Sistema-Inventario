@@ -171,6 +171,60 @@
       border-top: 1px solid var(--border);
     }
 
+    .security-report {
+      border-top: 1px solid var(--border);
+      padding-top: 6px;
+      font-size: 0.78rem;
+    }
+
+    .security-report summary {
+      color: var(--fg);
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .security-content {
+      max-height: min(52vh, 480px);
+      overflow: auto;
+      margin-top: 8px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--bx);
+    }
+
+    .security-content p {
+      margin: 0 0 8px;
+    }
+
+    .security-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    .security-table th,
+    .security-table td {
+      padding: 7px 9px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .security-table th {
+      color: var(--mu);
+      font-weight: 600;
+    }
+
+    .security-severity {
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .security-note {
+      color: var(--mu);
+      font-size: 0.74rem;
+    }
+
     .chips {
       display: flex;
       flex-wrap: wrap;
@@ -489,6 +543,67 @@
         </span>
       </div>
     </div>
+
+    <details class="security-report">
+      <summary>Evaluación de seguridad · 3 hallazgos MEDIOS · 7 de diciembre de 2026</summary>
+      <div class="security-content">
+        <p>Revisión estática del repositorio. Los hallazgos describen riesgos confirmados en el código y su impacto depende del acceso al puesto y del despliegue; no se realizó una prueba de penetración ni se examinó una instancia de producción.</p>
+        <table class="security-table">
+          <caption class="security-note">Hallazgos y acciones recomendadas (no implementadas)</caption>
+          <thead>
+            <tr>
+              <th scope="col">Severidad</th>
+              <th scope="col">Hallazgo y evidencia</th>
+              <th scope="col">Impacto y recomendación</th>
+              <th scope="col">Confianza</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="security-severity">🟡 MEDIUM</td>
+              <td>
+                <strong>Movimientos sin clave de idempotencia.</strong>
+                <code>ControladorInventario.py:62–119, 158–171, 260–309</code>;
+                <code>schema.sql:87–107</code>;
+                <code>VistaMovimientoStock.py:211–220</code>.
+              </td>
+              <td>
+                Reintentar una operación tras una respuesta incierta puede crear otro movimiento y volver a modificar el stock; la transacción solo hace atómico cada intento. Añadir una clave estable al comando, persistirla con restricción única en la misma transacción y devolver el resultado existente al recibir un duplicado.
+              </td>
+              <td>9/10</td>
+            </tr>
+            <tr>
+              <td class="security-severity">🟡 MEDIUM</td>
+              <td>
+                <strong>Sin autenticación ni autorización.</strong>
+                <code>AppInventario.py:37–62, 162–197</code>;
+                <code>reglas_de_negocio.md:14–17, 148–149</code>.
+                La aplicación inicia directamente y no comprueba identidad ni permisos.
+              </td>
+              <td>
+                Quien pueda usar la aplicación en el puesto puede ejecutar las operaciones disponibles. No se demuestra una vía de ataque remota. Añadir sesiones autenticadas y aplicar autorización en la capa de aplicación, no solo ocultar controles en la interfaz.
+              </td>
+              <td>9/10</td>
+            </tr>
+            <tr>
+              <td class="security-severity">🟡 MEDIUM</td>
+              <td>
+                <strong>El historial de movimientos permite borrado físico por repositorio.</strong>
+                <code>BaseRepositorio.py:72–84</code>;
+                <code>MovimientoStockRepositorio.py:9</code>;
+                <code>schema.sql:109–118</code>.
+                El método heredado <code>eliminar(id)</code> puede activar el borrado en cascada de detalles.
+              </td>
+              <td>
+                Una llamada desde código puede eliminar registros históricos; no se encontró un flujo de borrado en la interfaz. Prohibir el borrado físico o limitar excepciones a un proceso autorizado y auditable.
+              </td>
+              <td>9/10</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="security-note">Pendiente de verificar en el entorno de despliegue: controles de acceso al puesto y protección TLS/red de MySQL. El repositorio no permite confirmar si las conexiones atraviesan una red no confiable ni qué políticas aplica el servidor.</p>
+      </div>
+    </details>
   </header>
 
   <!-- Lienzo SVG -->
