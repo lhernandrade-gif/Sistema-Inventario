@@ -10,7 +10,14 @@ class ProductoRepositorio(BaseRepositorio):
 
     @property
     def _columnas(self) -> tuple[str, ...]:
-        return ("nombre", "codigo_barra", "precio")
+        return (
+            "nombre",
+            "codigo_barra",
+            "marca",
+            "modelo",
+            "descripcion",
+            "precio",
+        )
 
     def buscarPorCodigoBarra(self, codigo_barra: str) -> dict[str, Any] | None:
         sql = "SELECT * FROM `producto` WHERE `codigo_barra` = %s LIMIT 1"
