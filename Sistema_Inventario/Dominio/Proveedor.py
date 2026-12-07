@@ -1,5 +1,16 @@
 class Proveedor:
-    def __init__(self, id: int, nombre: str, contacto: str) -> None:
+    def __init__(
+        self,
+        id: int,
+        nombre: str,
+        correo: str,
+        telefono: str | None = None,
+        persona_contacto: str | None = None,
+        activo: bool = True,
+    ) -> None:
         self.id = id
         self.nombre = nombre
-        self.contacto = contacto
+        self.correo = correo
+        self.telefono = telefono
+        self.persona_contacto = persona_contacto
+        self.activo = activo

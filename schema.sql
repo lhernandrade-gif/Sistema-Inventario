@@ -9,10 +9,15 @@ CREATE TABLE IF NOT EXISTS bodega (
     UNIQUE KEY uq_bodega_nombre (nombre)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Las instalaciones existentes no se modifican con IF NOT EXISTS y requieren
+-- una adaptación manual de sus datos de contacto antes de usar este esquema.
 CREATE TABLE IF NOT EXISTS proveedor (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     nombre VARCHAR(150) NOT NULL,
-    contacto VARCHAR(255) NOT NULL,
+    correo VARCHAR(255) NOT NULL,
+    telefono VARCHAR(32) NULL,
+    persona_contacto VARCHAR(150) NULL,
+    activo BOOLEAN NOT NULL DEFAULT TRUE,
     PRIMARY KEY (id),
     UNIQUE KEY uq_proveedor_nombre (nombre)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

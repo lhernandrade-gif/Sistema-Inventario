@@ -53,7 +53,12 @@ package "Capa de presentación (Tkinter: ventana y vistas)" as L0 #E4EBF3 {
 ' =========================================================
 package "Capa de aplicación (controladores)" as L1 #E3EEE9 {
   class ControladorProveedor {
-    +gestionarProveedor()
+    +crearProveedor(nombre, correo, telefono, persona_contacto)
+    +obtenerProveedor(proveedor_id, incluir_inactivos)
+    +listarProveedores(incluir_inactivos)
+    +actualizarProveedor(proveedor_id, cambios)
+    +desactivarProveedor(proveedor_id)
+    +reactivarProveedor(proveedor_id)
   }
 
   class ControladorProducto {
@@ -83,7 +88,10 @@ package "Capa de dominio (entidades del modelo ER)" as L2 #EFE7E8 {
   class Proveedor {
     -int id
     -string nombre
-    -string contacto
+    -string correo
+    -string telefono
+    -string persona_contacto
+    -bool activo
   }
 
   class Producto_Proveedor {
@@ -170,7 +178,9 @@ package "Capa de infraestructura (repositorios CRUD, MySQL y APIs)" as L3 #E2EAE
     +eliminar(id)
   }
 
-  class ProveedorRepository
+  class ProveedorRepository {
+    +listarPorEstado(activo)
+  }
   class ProductoProveedorRepository {
     +listarPorProducto(producto_id)
   }
