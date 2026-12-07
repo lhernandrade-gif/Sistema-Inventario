@@ -1,8 +1,16 @@
 import os
+from pathlib import Path
 from typing import Any, Iterable, Mapping
 
 import pymysql
+from dotenv import load_dotenv
 from pymysql.cursors import DictCursor
+
+
+load_dotenv(
+    dotenv_path=Path(__file__).resolve().parents[2] / ".env",
+    override=False,
+)
 
 
 class RollbackError(pymysql.MySQLError):
