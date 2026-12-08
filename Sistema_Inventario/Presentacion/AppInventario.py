@@ -46,7 +46,7 @@ class AppInventario:
         self.estado = tk.StringVar(master=ventana, value="Aplicación lista.")
         self.ventana.title("Sistema de Inventario")
         ancho_pantalla = self.ventana.winfo_screenwidth()
-        alto = self.ventana.winfo_screenheight()
+        alto = max(1, self.ventana.winfo_screenheight() - 80)
         ancho = min(1120, ancho_pantalla)
         posicion_x = max(0, (ancho_pantalla - ancho) // 2)
         self.ventana.geometry(f"{ancho}x{alto}+{posicion_x}+0")
