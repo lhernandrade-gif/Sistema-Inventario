@@ -53,7 +53,7 @@ package "Capa de presentación (Tkinter: ventana y vistas)" as L0 #E4EBF3 {
 ' =========================================================
 package "Capa de aplicación (controladores)" as L1 #E3EEE9 {
   class ControladorProveedor {
-    +crearProveedor(nombre, correo, telefono, persona_contacto, direccion)
+    +crearProveedor(nombre, correo, telefono, persona_contacto, direccion, ciudad, pais)
     +obtenerProveedor(proveedor_id, incluir_inactivos)
     +listarProveedores(incluir_inactivos)
     +actualizarProveedor(proveedor_id, cambios)
@@ -108,6 +108,8 @@ package "Capa de dominio (entidades del modelo ER)" as L2 #EFE7E8 {
     -string telefono
     -string persona_contacto
     -string direccion
+    -string ciudad
+    -string pais
     -bool activo
   }
 

@@ -19,6 +19,8 @@ class ControladorProveedorTests(unittest.TestCase):
             " +56 9 1234 5678 ",
             " Ana ",
             " Av. Siempre Viva 123 ",
+            " Santiago ",
+            " Chile ",
         )
 
         self.assertEqual(resultado, 12)
@@ -34,6 +36,8 @@ class ControladorProveedorTests(unittest.TestCase):
                 proveedor.persona_contacto,
                 proveedor.activo,
                 proveedor.direccion,
+                proveedor.ciudad,
+                proveedor.pais,
             ),
             (
                 0,
@@ -43,6 +47,8 @@ class ControladorProveedorTests(unittest.TestCase):
                 "Ana",
                 True,
                 "Av. Siempre Viva 123",
+                "Santiago",
+                "Chile",
             ),
         )
 
@@ -60,6 +66,8 @@ class ControladorProveedorTests(unittest.TestCase):
         self.assertIsNone(proveedor.telefono)
         self.assertIsNone(proveedor.persona_contacto)
         self.assertIsNone(proveedor.direccion)
+        self.assertIsNone(proveedor.ciudad)
+        self.assertIsNone(proveedor.pais)
 
     def test_obtener_convierte_fila_activa_a_entidad_de_dominio(self) -> None:
         self.repositorio.leer.return_value = {
@@ -70,6 +78,8 @@ class ControladorProveedorTests(unittest.TestCase):
             "persona_contacto": None,
             "activo": True,
             "direccion": "Av. Siempre Viva 123",
+            "ciudad": "Santiago",
+            "pais": "Chile",
         }
 
         resultado = self.controlador.obtenerProveedor(7)
@@ -80,6 +90,8 @@ class ControladorProveedorTests(unittest.TestCase):
             (7, "Proveedor Uno", "correo@ejemplo.test", True),
         )
         self.assertEqual(resultado.direccion, "Av. Siempre Viva 123")
+        self.assertEqual(resultado.ciudad, "Santiago")
+        self.assertEqual(resultado.pais, "Chile")
         self.repositorio.leer.assert_called_once_with(7)
 
     def test_obtener_oculta_inactivos_salvo_solicitud_explicita(self) -> None:
@@ -125,6 +137,8 @@ class ControladorProveedorTests(unittest.TestCase):
                 "telefono": " 123 ",
                 "persona_contacto": None,
                 "direccion": " Av. Uno 123 ",
+                "ciudad": " Santiago ",
+                "pais": " Chile ",
             },
         )
 
@@ -135,6 +149,8 @@ class ControladorProveedorTests(unittest.TestCase):
                 "telefono": "123",
                 "persona_contacto": None,
                 "direccion": "Av. Uno 123",
+                "ciudad": "Santiago",
+                "pais": "Chile",
             }
         )
 
@@ -142,6 +158,8 @@ class ControladorProveedorTests(unittest.TestCase):
         for cambios in (
             {"correo": " "},
             {"direccion": "x" * 256},
+            {"ciudad": "x" * 151},
+            {"pais": "x" * 101},
             {"activo": False},
             {},
         ):

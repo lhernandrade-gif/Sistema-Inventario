@@ -8,12 +8,12 @@ INSERT INTO bodega (id, nombre, ubicacion, activo) VALUES
     (2, 'Bodega Norte', 'Antofagasta, Region de Antofagasta', TRUE);
 
 INSERT INTO proveedor (
-    id, nombre, correo, telefono, persona_contacto, direccion, activo
+    id, nombre, correo, telefono, persona_contacto, direccion, ciudad, pais, activo
 ) VALUES
-    (1, 'Distribuidora Andina', 'ventas@andina.example', '+56 2 2345 1001', 'Camila Rojas', 'Av. Libertador 1200, Santiago', TRUE),
-    (2, 'Comercial Pacifico', 'contacto@pacifico.example', '+56 2 2345 1002', 'Diego Fuentes', 'Av. Brasil 450, Valparaiso', TRUE),
-    (3, 'Suministros del Norte', 'ventas@norte.example', '+56 55 234 1003', 'Valentina Soto', 'Ruta 5 Norte 800, Antofagasta', TRUE),
-    (4, 'Importadora Global', 'pedidos@global.example', '+56 2 2345 1004', 'Matias Herrera', 'Camino El Parque 75, Santiago', TRUE);
+    (1, 'Distribuidora Andina', 'ventas@andina.example', '+56 2 2345 1001', 'Camila Rojas', 'Av. Libertador 1200', 'Santiago', 'Chile', TRUE),
+    (2, 'Comercial Pacifico', 'contacto@pacifico.example', '+56 2 2345 1002', 'Diego Fuentes', 'Av. Brasil 450', 'Valparaiso', 'Chile', TRUE),
+    (3, 'Suministros del Norte', 'ventas@norte.example', '+56 55 234 1003', 'Valentina Soto', 'Ruta 5 Norte 800', 'Antofagasta', 'Chile', TRUE),
+    (4, 'Importadora Global', 'pedidos@global.example', '+56 2 2345 1004', 'Matias Herrera', 'Camino El Parque 75', 'Miami', 'Estados Unidos', TRUE);
 
 INSERT INTO producto (
     id, nombre, codigo_barra, marca, modelo, descripcion, precio, activo

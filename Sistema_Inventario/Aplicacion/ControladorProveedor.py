@@ -16,6 +16,8 @@ class ControladorProveedor:
         telefono: str | None = None,
         persona_contacto: str | None = None,
         direccion: str | None = None,
+        ciudad: str | None = None,
+        pais: str | None = None,
     ) -> int:
         proveedor = Proveedor(
             0,
@@ -32,6 +34,8 @@ class ControladorProveedor:
                 "dirección",
                 255,
             ),
+            ciudad=self._validarTextoOpcional(ciudad, "ciudad", 150),
+            pais=self._validarTextoOpcional(pais, "país", 100),
         )
         return self.repositorio.crear(proveedor)
 
@@ -87,6 +91,16 @@ class ControladorProveedor:
                 "dirección",
                 255,
             ),
+            "ciudad": lambda valor: self._validarTextoOpcional(
+                valor,
+                "ciudad",
+                150,
+            ),
+            "pais": lambda valor: self._validarTextoOpcional(
+                valor,
+                "país",
+                100,
+            ),
         }
         campos_desconocidos = set(cambios) - validadores.keys()
         if campos_desconocidos:
@@ -124,6 +138,8 @@ class ControladorProveedor:
             fila["persona_contacto"],
             fila["activo"],
             fila["direccion"],
+            fila.get("ciudad"),
+            fila.get("pais"),
         )
 
     @staticmethod

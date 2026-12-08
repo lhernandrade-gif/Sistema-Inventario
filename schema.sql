@@ -12,8 +12,9 @@ CREATE TABLE IF NOT EXISTS bodega (
 
 -- CREATE TABLE IF NOT EXISTS no altera tablas existentes: agregar manualmente
 -- `activo` a bodega, seccion_bodega y producto, adaptar proveedor al esquema
--- de datos de contacto indicado abajo (incluida `direccion`) y permitir cantidad
--- cero en detalles de conciliación antes de usar esta versión.
+-- de datos de contacto indicado abajo (incluidas `direccion`, `ciudad` y `pais`)
+-- y permitir cantidad cero en detalles de conciliación antes de usar esta
+-- versión.
 CREATE TABLE IF NOT EXISTS proveedor (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     nombre VARCHAR(150) NOT NULL,
@@ -21,6 +22,8 @@ CREATE TABLE IF NOT EXISTS proveedor (
     telefono VARCHAR(32) NULL,
     persona_contacto VARCHAR(150) NULL,
     direccion VARCHAR(255) NULL,
+    ciudad VARCHAR(150) NULL,
+    pais VARCHAR(100) NULL,
     activo BOOLEAN NOT NULL DEFAULT TRUE,
     PRIMARY KEY (id),
     UNIQUE KEY uq_proveedor_nombre (nombre)

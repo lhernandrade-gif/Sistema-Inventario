@@ -8,7 +8,7 @@ from Sistema_Inventario.Infraestructura.ProveedorRepositorio import (
 
 
 class ProveedorRepositorioTests(unittest.TestCase):
-    def test_crear_persiste_direccion_opcional(self) -> None:
+    def test_crear_persiste_ubicacion_opcional(self) -> None:
         db = Mock()
         db.ejecutarConsulta.return_value = {"lastrowid": 3, "rowcount": 1}
         repositorio = ProveedorRepositorio(db)
@@ -19,6 +19,8 @@ class ProveedorRepositorioTests(unittest.TestCase):
                 "Proveedor Uno",
                 "correo@ejemplo.test",
                 direccion="Av. Siempre Viva 123",
+                ciudad="Santiago",
+                pais="Chile",
             )
         )
 
@@ -26,13 +28,16 @@ class ProveedorRepositorioTests(unittest.TestCase):
         db.ejecutarConsulta.assert_called_once_with(
             "INSERT INTO `proveedor` "
             "(`nombre`, `correo`, `telefono`, `persona_contacto`, "
-            "`direccion`, `activo`) VALUES (%s, %s, %s, %s, %s, %s)",
+            "`direccion`, `ciudad`, `pais`, `activo`) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
             (
                 "Proveedor Uno",
                 "correo@ejemplo.test",
                 None,
                 None,
                 "Av. Siempre Viva 123",
+                "Santiago",
+                "Chile",
                 True,
             ),
         )

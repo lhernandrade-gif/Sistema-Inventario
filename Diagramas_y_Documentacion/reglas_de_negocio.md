@@ -49,6 +49,9 @@ presupone políticas de roles, autorización ni contenido de informes.
 - En las decisiones confirmadas también se incluyó la dirección como dato
   opcional del proveedor. Se recorta, una cadena vacía se trata como `None` y
   admite hasta 255 caracteres.
+- Ciudad y país son opcionales para permitir proveedores locales o extranjeros.
+  Se recortan, las cadenas vacías se guardan como `None`, y admiten hasta 150
+  y 100 caracteres respectivamente.
 - El nombre de proveedor es único según el índice del esquema, también frente a
   proveedores inactivos. La baja es lógica; los proveedores inactivos pueden
   consultarse/reactivarse, pero no se ofrecen por defecto.
@@ -143,8 +146,10 @@ presupone políticas de roles, autorización ni contenido de informes.
 - La interfaz todavía no incluye la asociación producto-proveedor, comparación
   de costos ni consulta externa de códigos de barras.
 - Las bases existentes deben agregar manualmente
-  `proveedor.direccion VARCHAR(255) NULL`; `CREATE TABLE IF NOT EXISTS` no migra
-  esa columna.
+  `proveedor.direccion VARCHAR(255) NULL`,
+  `proveedor.ciudad VARCHAR(150) NULL` y
+  `proveedor.pais VARCHAR(100) NULL`; `CREATE TABLE IF NOT EXISTS` no migra
+  estas columnas.
 - Usuarios, autenticación, permisos e informes pertenecen al alcance decidido
   del proyecto (sprints 1–4), pero no están implementados en el código actual.
 - No existe un flujo de presentación o controlador para borrar movimientos.
