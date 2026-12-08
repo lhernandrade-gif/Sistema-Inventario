@@ -32,6 +32,7 @@ def configurar_tema(ventana: tk.Tk) -> None:
     estilo.configure("Subtitle.TLabel", font=("Arial", 12), foreground=TEXTO_SUAVE)
     estilo.configure("Section.TLabel", font=("Arial", 13, "bold"), foreground=SECUNDARIO)
     estilo.configure("Muted.TLabel", foreground=TEXTO_SUAVE)
+    estilo.configure("Error.TLabel", foreground="#B42318")
     estilo.configure(
         "Status.TLabel",
         background="#E1E9E2",
@@ -190,9 +191,18 @@ def crear_tabla(
         tabla.heading(identificador, text=encabezado)
         tabla.column(identificador, width=ancho, minwidth=70, anchor="w")
     barra = ttk.Scrollbar(marco, orient="vertical", command=tabla.yview)
-    tabla.configure(yscrollcommand=barra.set)
+    barra_horizontal = ttk.Scrollbar(
+        marco,
+        orient="horizontal",
+        command=tabla.xview,
+    )
+    tabla.configure(
+        yscrollcommand=barra.set,
+        xscrollcommand=barra_horizontal.set,
+    )
     tabla.grid(row=0, column=0, sticky="nsew")
     barra.grid(row=0, column=1, sticky="ns")
+    barra_horizontal.grid(row=1, column=0, sticky="ew")
     marco.rowconfigure(0, weight=1)
     marco.columnconfigure(0, weight=1)
     return marco, tabla

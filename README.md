@@ -53,3 +53,11 @@ No subas `.env` al repositorio.
 ```bash
 python main.py
 ```
+
+Al iniciar, la aplicación solicita autenticación:
+
+- Usuario: `admin`
+- Contraseña: `1130`
+
+La aplicación compara hashes de las credenciales; la contraseña no se almacena
+como texto plano.
