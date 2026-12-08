@@ -205,13 +205,3 @@ def crear_controladores() -> dict[str, Any]:
             detalle_repositorio,
         ),
     }
-
-
-def main() -> None:
-    ventana = tk.Tk()
-    AppInventario(ventana, crear_controladores())
-    ventana.mainloop()
-
-
-if __name__ == "__main__":
-    main()
