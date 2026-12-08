@@ -28,6 +28,49 @@ class PresentacionUXTests(unittest.TestCase):
         )
         self.assertEqual(VistaBusqueda._formatear_valor("nombre", None), "")
 
+    def test_busqueda_normaliza_palabras_de_estado(self) -> None:
+        for termino, esperado in (
+            ("Activo", "1"),
+            (" aCtIvO ", "1"),
+            ("Inactivo", "0"),
+            ("  INACTIVO  ", "0"),
+        ):
+            with self.subTest(termino=termino):
+                self.assertEqual(
+                    VistaBusqueda._normalizar_termino("activo", termino),
+                    esperado,
+                )
+
+    def test_busqueda_recorta_espacios_en_otros_atributos(self) -> None:
+        self.assertEqual(
+            VistaBusqueda._normalizar_termino("nombre", "  Central  "),
+            "Central",
+        )
+
+    def test_buscar_envia_estado_normalizado_a_persistencia(self) -> None:
+        vista = VistaBusqueda.__new__(VistaBusqueda)
+        vista.tabla = Mock()
+        vista.tabla.get.return_value = "bodega"
+        vista.atributo = Mock()
+        vista.atributo.get.return_value = "activo"
+        vista.termino = Mock()
+        vista.termino.get.return_value = "  iNaCtIvO "
+        vista.base_datos = Mock()
+        vista.base_datos.buscarEnTabla.return_value = []
+        vista.ejecutar = Mock(
+            side_effect=lambda operacion, _mensaje: (True, operacion())
+        )
+        vista._mostrar_filas = Mock()
+        vista._reportar = Mock()
+
+        vista.buscar()
+
+        vista.base_datos.buscarEnTabla.assert_called_once_with(
+            "bodega",
+            "activo",
+            "0",
+        )
+
     @patch("Sistema_Inventario.Presentacion.AppInventario.VistaBusqueda")
     @patch("Sistema_Inventario.Presentacion.AppInventario.tk.Toplevel")
     def test_busqueda_se_abre_en_ventana_independiente(

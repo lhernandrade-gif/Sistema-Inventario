@@ -124,7 +124,7 @@ class VistaBusqueda(VistaBase):
     def buscar(self) -> None:
         tabla = self.tabla.get().strip()
         atributo = self.atributo.get().strip()
-        termino = self.termino.get().strip()
+        termino = self._normalizar_termino(atributo, self.termino.get())
         if not tabla:
             self.informar("Seleccione una tabla.")
             return
@@ -214,6 +214,14 @@ class VistaBusqueda(VistaBase):
             if valor is False or valor == 0 or valor == "0":
                 return "Inactivo"
         return str(valor)
+
+    @staticmethod
+    def _normalizar_termino(atributo: str, termino: str) -> str:
+        termino = termino.strip()
+        if atributo.casefold() == "activo":
+            estados = {"activo": "1", "inactivo": "0"}
+            return estados.get(termino.casefold(), termino)
+        return termino
 
     def _limpiar_tabla(self) -> None:
         for widget in self.marco_tabla.winfo_children():
