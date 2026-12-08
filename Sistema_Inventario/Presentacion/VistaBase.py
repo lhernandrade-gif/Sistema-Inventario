@@ -13,10 +13,17 @@ class VistaBase(ttk.Frame):
         subtitulo: str,
         volver: Callable[[], None],
         reportar: Callable[[str], None],
+        texto_volver: str = "Volver al menú",
     ) -> None:
         super().__init__(master, style="Page.TFrame", padding=(38, 28, 38, 24))
         self._reportar = reportar
-        encabezado = crear_encabezado(self, titulo, subtitulo, volver)
+        encabezado = crear_encabezado(
+            self,
+            titulo,
+            subtitulo,
+            volver,
+            texto_volver,
+        )
         encabezado.pack(fill="x", pady=(0, 24))
         self.contenido = ttk.Frame(self, style="Page.TFrame")
         self.contenido.pack(fill="both", expand=True)

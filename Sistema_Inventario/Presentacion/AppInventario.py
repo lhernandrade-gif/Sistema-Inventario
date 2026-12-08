@@ -45,8 +45,12 @@ class AppInventario:
         self.controladores = controladores
         self.estado = tk.StringVar(master=ventana, value="Aplicación lista.")
         self.ventana.title("Sistema de Inventario")
-        self.ventana.geometry("1120x760")
-        self.ventana.minsize(900, 640)
+        ancho_pantalla = self.ventana.winfo_screenwidth()
+        alto = self.ventana.winfo_screenheight()
+        ancho = min(1120, ancho_pantalla)
+        posicion_x = max(0, (ancho_pantalla - ancho) // 2)
+        self.ventana.geometry(f"{ancho}x{alto}+{posicion_x}+0")
+        self.ventana.minsize(min(900, ancho), min(640, alto))
         self.ventana.configure(background=FONDO)
         configurar_tema(ventana)
 
@@ -110,7 +114,7 @@ class AppInventario:
             pagina,
             text="Buscar registros",
             command=self.mostrar_busqueda,
-        ).pack(anchor="e", pady=(14, 0))
+        ).pack(anchor="e", padx=16, pady=(14, 0))
 
     def mostrar_productos(self) -> None:
         self._mostrar(
@@ -155,12 +159,16 @@ class AppInventario:
         )
 
     def mostrar_busqueda(self) -> None:
-        self._mostrar(
-            VistaBusqueda,
+        ventana_busqueda = tk.Toplevel(self.ventana)
+        ventana_busqueda.title("Buscar registros - Sistema de Inventario")
+        ventana_busqueda.geometry("1120x720")
+        ventana_busqueda.minsize(850, 500)
+        VistaBusqueda(
+            ventana_busqueda,
             self.controladores["base_datos"],
-            self.mostrar_menu,
+            ventana_busqueda.destroy,
             self._reportar,
-        )
+        ).pack(fill="both", expand=True)
 
     def _mostrar(self, vista: type[ttk.Frame], *argumentos: Any) -> None:
         self._limpiar()

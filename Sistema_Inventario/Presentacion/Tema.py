@@ -121,6 +121,7 @@ def crear_encabezado(
     titulo: str,
     subtitulo: str,
     volver: Callable[[], None] | None = None,
+    texto_volver: str = "Volver al menú",
 ) -> ttk.Frame:
     encabezado = ttk.Frame(parent, style="Page.TFrame")
     encabezado.columnconfigure(0, weight=1)
@@ -137,7 +138,7 @@ def crear_encabezado(
     if volver is not None:
         ttk.Button(
             encabezado,
-            text="Volver al menú",
+            text=texto_volver,
             command=volver,
         ).grid(row=1, column=1, sticky="e", padx=(16, 0))
     ttk.Label(

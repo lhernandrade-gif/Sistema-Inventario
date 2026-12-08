@@ -20,6 +20,7 @@ class VistaBusqueda(VistaBase):
             "Selecciona una tabla y atributo para localizar filas y copiar su ID.",
             volver,
             reportar,
+            texto_volver="Cerrar búsqueda",
         )
         self.base_datos = base_datos
         self.tabla = tk.StringVar(master=self)
@@ -198,10 +199,21 @@ class VistaBusqueda(VistaBase):
 
         for fila in self._filas:
             valores = tuple(
-                "" if fila.get(atributo) is None else str(fila.get(atributo))
+                self._formatear_valor(atributo, fila.get(atributo))
                 for atributo in atributos
             )
             tabla.insert("", "end", values=valores)
+
+    @staticmethod
+    def _formatear_valor(atributo: str, valor: object) -> str:
+        if valor is None:
+            return ""
+        if atributo == "activo":
+            if valor is True or valor == 1 or valor == "1":
+                return "Activo"
+            if valor is False or valor == 0 or valor == "0":
+                return "Inactivo"
+        return str(valor)
 
     def _limpiar_tabla(self) -> None:
         for widget in self.marco_tabla.winfo_children():
