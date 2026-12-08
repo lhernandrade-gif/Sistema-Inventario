@@ -28,6 +28,10 @@ CREATE DATABASE inventario
 mysql -u USUARIO -p inventario < schema.sql
 ```
 
+Al iniciar la aplicación, registra un usuario desde la pantalla de inicio de
+sesión. Las contraseñas se almacenan usando hashes scrypt con sal aleatoria; no
+se guardan en texto plano.
+
 Opcionalmente, puedes cargar datos de ejemplo con:
 
 ```bash

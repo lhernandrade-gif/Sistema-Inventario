@@ -2,48 +2,52 @@ import unittest
 from unittest.mock import Mock, patch
 
 from Sistema_Inventario.Presentacion.Tema import crear_tabla
-from Sistema_Inventario.Presentacion.VistaInicioSesion import (
-    VistaInicioSesion,
-    validar_credenciales,
-)
+from Sistema_Inventario.Presentacion.VistaInicioSesion import VistaInicioSesion
 
 
 class InicioSesionTests(unittest.TestCase):
-    def test_acepta_las_credenciales_configuradas(self) -> None:
-        self.assertTrue(validar_credenciales("admin", "1130"))
-
-    def test_rechaza_credenciales_invalidas(self) -> None:
-        for usuario, contrasena in (
-            ("otro", "1130"),
-            ("admin", "incorrecta"),
-            ("", ""),
-        ):
-            with self.subTest(usuario=usuario):
-                self.assertFalse(validar_credenciales(usuario, contrasena))
-
-    @patch(
-        "Sistema_Inventario.Presentacion.VistaInicioSesion.validar_credenciales",
-        return_value=False,
-    )
-    def test_muestra_mensaje_rojo_al_rechazar_credenciales(
+    @patch("Sistema_Inventario.Presentacion.VistaInicioSesion.messagebox.showerror")
+    def test_rechaza_credenciales_y_limpia_contrasena(
         self,
-        _validar_mock: Mock,
+        mostrar_error_mock: Mock,
     ) -> None:
         vista = VistaInicioSesion.__new__(VistaInicioSesion)
         vista.usuario = Mock()
-        vista.usuario.get.return_value = "admin"
+        vista.usuario.get.return_value = "inventario"
         vista.contrasena = Mock()
         vista.contrasena.get.return_value = "incorrecta"
-        vista.mensaje = Mock()
         vista.entrada_contrasena = Mock()
+        vista.controlador = Mock()
+        vista.controlador.iniciarSesion.return_value = False
+        vista.winfo_toplevel = Mock(return_value=Mock())
 
         vista._intentar_inicio()
 
-        vista.mensaje.set.assert_called_once_with(
-            "El usuario o la contraseña son incorrectos."
+        vista.controlador.iniciarSesion.assert_called_once_with(
+            "inventario",
+            "incorrecta",
         )
         vista.contrasena.set.assert_called_once_with("")
         vista.entrada_contrasena.focus_set.assert_called_once_with()
+        mostrar_error_mock.assert_called_once()
+
+    @patch("Sistema_Inventario.Presentacion.VistaInicioSesion.messagebox.showerror")
+    def test_abre_aplicacion_despues_de_autenticar(
+        self,
+        _mostrar_error_mock: Mock,
+    ) -> None:
+        vista = VistaInicioSesion.__new__(VistaInicioSesion)
+        vista.usuario = Mock()
+        vista.usuario.get.return_value = "inventario"
+        vista.contrasena = Mock()
+        vista.contrasena.get.return_value = "una contraseña segura"
+        vista.controlador = Mock()
+        vista.controlador.iniciarSesion.return_value = True
+        vista._al_autenticar = Mock()
+
+        vista._intentar_inicio()
+
+        vista._al_autenticar.assert_called_once_with()
 
     @patch("Sistema_Inventario.Presentacion.Tema.ttk.Scrollbar")
     @patch("Sistema_Inventario.Presentacion.Tema.ttk.Treeview")

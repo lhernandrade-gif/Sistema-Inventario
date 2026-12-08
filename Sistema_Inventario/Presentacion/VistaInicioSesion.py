@@ -1,132 +1,169 @@
-import hashlib
-import hmac
 import tkinter as tk
 from collections.abc import Callable
-from tkinter import ttk
+from tkinter import messagebox, ttk
 
-from .Tema import FONDO, configurar_tema
-
-
-_SAL = bytes.fromhex("9c8b87d2f51e3a71c40e56628fa59b0e")
-_ITERACIONES = 200_000
-_USUARIO_HASH = "8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918"
-_CONTRASENA_HASH = "320aae159008bc89a09bdcbe617925d6490dbb79fd6a978b8bfad79766913bb4"
-
-
-def validar_credenciales(usuario: str, contrasena: str) -> bool:
-    usuario_hash = hashlib.sha256(usuario.encode("utf-8")).hexdigest()
-    contrasena_hash = hashlib.pbkdf2_hmac(
-        "sha256",
-        contrasena.encode("utf-8"),
-        _SAL,
-        _ITERACIONES,
-    ).hex()
-    usuario_valido = hmac.compare_digest(usuario_hash, _USUARIO_HASH)
-    contrasena_valida = hmac.compare_digest(
-        contrasena_hash,
-        _CONTRASENA_HASH,
-    )
-    return usuario_valido & contrasena_valida
+from ..Aplicacion.ControladorUsuario import ControladorUsuario
+from ..Infraestructura.BaseRepositorio import ErrorPersistencia
+from .Tema import FONDO, agregar_campo, configurar_tema, crear_encabezado
 
 
 class VistaInicioSesion(ttk.Frame):
     def __init__(
         self,
-        ventana: tk.Tk,
+        master: tk.Tk,
+        controlador: ControladorUsuario,
         al_autenticar: Callable[[], None],
     ) -> None:
-        super().__init__(ventana, style="Page.TFrame", padding=36)
+        super().__init__(master, style="Page.TFrame", padding=(38, 28, 38, 24))
+        self.controlador = controlador
         self._al_autenticar = al_autenticar
-        self.usuario = tk.StringVar(master=ventana)
-        self.contrasena = tk.StringVar(master=ventana)
-        self.mensaje = tk.StringVar(master=ventana)
-
+        self.usuario = tk.StringVar(master=self)
+        self.contrasena = tk.StringVar(master=self)
+        ventana = master
         configurar_tema(ventana)
         ventana.title("Iniciar sesión - Sistema de Inventario")
         ventana.configure(background=FONDO)
-        ancho, alto = 520, 480
+        ancho, alto = 620, 480
         x = max(0, (ventana.winfo_screenwidth() - ancho) // 2)
         y = max(0, (ventana.winfo_screenheight() - alto) // 2)
         ventana.geometry(f"{ancho}x{alto}+{x}+{y}")
-        ventana.minsize(480, 440)
+        ventana.minsize(540, 440)
 
-        self.columnconfigure(0, weight=1)
-        self.rowconfigure(0, weight=1)
-        panel = ttk.Frame(self, style="Page.TFrame")
-        panel.grid(row=0, column=0, sticky="ew")
-        panel.columnconfigure(0, weight=1)
+        panel = ttk.Frame(self, style="Page.TFrame", padding=(24, 20))
+        panel.place(relx=0.5, rely=0.46, anchor="center", width=520)
+        crear_encabezado(
+            panel,
+            "Iniciar sesión",
+            "Ingresa tus credenciales para administrar el inventario.",
+        ).pack(fill="x", pady=(0, 24))
 
-        ttk.Label(
-            panel,
-            text="INVENTARIO  /  ACCESO",
-            style="Eyebrow.TLabel",
-        ).grid(row=0, column=0, sticky="w", pady=(0, 10))
-        ttk.Label(
-            panel,
-            text="Bienvenido",
-            style="Title.TLabel",
-        ).grid(row=1, column=0, sticky="w")
-        ttk.Label(
-            panel,
-            text="Ingresa tus credenciales para administrar el inventario.",
-            style="Subtitle.TLabel",
-            wraplength=430,
-        ).grid(row=2, column=0, sticky="w", pady=(8, 24))
-
-        formulario = ttk.LabelFrame(
-            panel,
-            text="Iniciar sesión",
-            padding=(20, 16),
-        )
-        formulario.grid(row=3, column=0, sticky="ew")
-        formulario.columnconfigure(0, weight=1)
-        ttk.Label(formulario, text="Usuario").grid(
-            row=0,
-            column=0,
-            sticky="w",
-            pady=(0, 5),
-        )
-        self.entrada_usuario = ttk.Entry(
+        formulario = ttk.Frame(panel, style="Page.TFrame")
+        formulario.pack(fill="x")
+        self.entrada_usuario = agregar_campo(
             formulario,
-            textvariable=self.usuario,
+            "Nombre de usuario",
+            self.usuario,
+            0,
         )
-        self.entrada_usuario.grid(row=1, column=0, sticky="ew", pady=(0, 14))
-        ttk.Label(formulario, text="Contraseña").grid(
-            row=2,
-            column=0,
-            sticky="w",
-            pady=(0, 5),
-        )
-        self.entrada_contrasena = ttk.Entry(
+        self.entrada_contrasena = agregar_campo(
             formulario,
-            textvariable=self.contrasena,
-            show="*",
+            "Contraseña",
+            self.contrasena,
+            1,
         )
-        self.entrada_contrasena.grid(row=3, column=0, sticky="ew")
+        self.entrada_contrasena.configure(show="*")
+        self.entrada_contrasena.bind("<Return>", self._al_presionar_enter)
 
-        ttk.Label(
-            panel,
-            textvariable=self.mensaje,
-            style="Error.TLabel",
-        ).grid(row=4, column=0, sticky="w", pady=(12, 0))
+        acciones = ttk.Frame(panel, style="Page.TFrame")
+        acciones.pack(fill="x", pady=(18, 0))
         ttk.Button(
-            panel,
-            text="Ingresar",
+            acciones,
+            text="Registrar",
+            command=self.mostrarRegistro,
+        ).pack(side="left")
+        ttk.Button(
+            acciones,
+            text="Iniciar sesión",
             style="Primary.TButton",
             command=self._intentar_inicio,
-        ).grid(row=5, column=0, sticky="ew", pady=(16, 0))
+        ).pack(side="right")
         self.entrada_usuario.focus_set()
-        ventana.bind("<Return>", self._al_presionar_enter)
-        self.pack(fill="both", expand=True)
 
     def _al_presionar_enter(self, _evento: tk.Event) -> None:
         self._intentar_inicio()
 
     def _intentar_inicio(self) -> None:
-        if validar_credenciales(self.usuario.get(), self.contrasena.get()):
-            self.mensaje.set("")
-            self._al_autenticar()
+        try:
+            autenticado = self.controlador.iniciarSesion(
+                self.usuario.get(),
+                self.contrasena.get(),
+            )
+        except (ErrorPersistencia, TypeError, ValueError) as exc:
+            self._mostrar_error(str(exc))
             return
-        self.mensaje.set("El usuario o la contraseña son incorrectos.")
+        if not autenticado:
+            self.contrasena.set("")
+            self.entrada_contrasena.focus_set()
+            self._mostrar_error("El usuario o la contraseña son incorrectos.")
+            return
         self.contrasena.set("")
-        self.entrada_contrasena.focus_set()
+        self._al_autenticar()
+
+    def mostrarRegistro(self) -> None:
+        ventana = tk.Toplevel(self)
+        ventana.title("Registrar usuario")
+        ventana.transient(self.winfo_toplevel())
+        ventana.resizable(False, False)
+        ventana.grab_set()
+
+        formulario = ttk.Frame(ventana, padding=24, style="Page.TFrame")
+        formulario.pack(fill="both", expand=True)
+        nombre = tk.StringVar(master=ventana, value=self.usuario.get())
+        contrasena = tk.StringVar(master=ventana)
+        confirmar = tk.StringVar(master=ventana)
+        ttk.Label(
+            formulario,
+            text="Crear cuenta",
+            style="Section.TLabel",
+        ).grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 12))
+        agregar_campo(formulario, "Nombre de usuario", nombre, 1)
+        entrada_contrasena = agregar_campo(formulario, "Contraseña", contrasena, 2)
+        entrada_contrasena.configure(show="*")
+        entrada_confirmar = agregar_campo(
+            formulario,
+            "Confirmar contraseña",
+            confirmar,
+            3,
+        )
+        entrada_confirmar.configure(show="*")
+        ttk.Label(
+            formulario,
+            text="Usa al menos 12 caracteres.",
+            style="Muted.TLabel",
+        ).grid(row=4, column=1, sticky="w", padx=(0, 12), pady=(0, 8))
+
+        def registrar() -> None:
+            if contrasena.get() != confirmar.get():
+                messagebox.showerror(
+                    "No se pudo registrar",
+                    "Las contraseñas no coinciden.",
+                    parent=ventana,
+                )
+                return
+            try:
+                self.controlador.registrarUsuario(nombre.get(), contrasena.get())
+            except (ErrorPersistencia, TypeError, ValueError) as exc:
+                messagebox.showerror(
+                    "No se pudo registrar",
+                    str(exc),
+                    parent=ventana,
+                )
+                return
+            self.usuario.set(nombre.get().strip())
+            self.contrasena.set("")
+            ventana.destroy()
+            messagebox.showinfo(
+                "Registro completado",
+                "Cuenta creada. Ya puedes iniciar sesión.",
+                parent=self.winfo_toplevel(),
+            )
+
+        ttk.Button(
+            formulario,
+            text="Cancelar",
+            command=ventana.destroy,
+        ).grid(row=5, column=0, sticky="w", pady=(12, 0))
+        ttk.Button(
+            formulario,
+            text="Registrar",
+            style="Primary.TButton",
+            command=registrar,
+        ).grid(row=5, column=1, sticky="e", pady=(12, 0))
+        ventana.bind("<Return>", lambda _evento: registrar())
+
+    def _mostrar_error(self, mensaje: str) -> None:
+        messagebox.showerror(
+            "No se pudo iniciar sesión",
+            mensaje,
+            parent=self.winfo_toplevel(),
+        )

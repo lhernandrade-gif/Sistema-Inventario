@@ -182,8 +182,11 @@ class AppInventario:
         self.estado.set(mensaje)
 
 
-def crear_controladores() -> dict[str, Any]:
-    base_datos = BaseDatos()
+def crear_controladores(
+    base_datos: BaseDatos | None = None,
+) -> dict[str, Any]:
+    if base_datos is None:
+        base_datos = BaseDatos()
     bodega_repositorio = BodegaRepositorio(base_datos)
     seccion_repositorio = SeccionBodegaRepositorio(base_datos)
     producto_repositorio = ProductoRepositorio(base_datos)
