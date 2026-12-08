@@ -143,8 +143,13 @@ presupone políticas de roles, autorización ni contenido de informes.
   sección, movimientos sencillos de una línea, transferencias de una línea y
   consulta de stock. La lógica de Aplicación admite listas de líneas para
   movimientos, pero aún no hay formularios de interfaz para capturar lotes.
-- La interfaz todavía no incluye la asociación producto-proveedor, comparación
-  de costos ni consulta externa de códigos de barras.
+- **Pendiente de UX — prioridad baja:** la vista de producto ya permite asociar
+  productos y proveedores, pero ambos se eligen en comboboxes que cargan todos
+  los productos activos y proveedores activos. Al crecer el catálogo y la
+  variedad de stock, especialmente la cantidad de productos, estos listados
+  dejarán de ser prácticos. Conviene sustituirlos por campos de búsqueda,
+  autocompletado u otro selector compacto que permita encontrar el elemento sin
+  desplegar listas extensas.
 - Las bases existentes deben agregar manualmente
   `proveedor.direccion VARCHAR(255) NULL`,
   `proveedor.ciudad VARCHAR(150) NULL` y
