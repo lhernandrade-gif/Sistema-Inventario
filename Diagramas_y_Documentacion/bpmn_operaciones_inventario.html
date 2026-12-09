@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BPMN - Operaciones de inventario</title>
+  <style>
+    :root {
+      --bg: #eef2f5;
+      --surface: #ffffff;
+      --text: #1d2935;
+      --muted: #667788;
+      --border: #cbd5df;
+      --operator: #edf4fb;
+      --application: #edf7f1;
+      --infrastructure: #f7f0e9;
+      --task: #f8fbff;
+      --gateway: #fff8df;
+      --end: #fff0f0;
+      --accent: #2f66ad;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+    header {
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 18px; }
+    .subtitle { margin-top: 3px; color: var(--muted); font-size: 12px; }
+    .toolbar { display: flex; align-items: center; gap: 7px; }
+    input {
+      width: 210px;
+      height: 34px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0 10px;
+      background: var(--surface);
+      color: var(--text);
+    }
+    button, .download {
+      height: 34px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 0 10px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:hover, .download:hover { background: #f4f7fa; }
+    main { height: calc(100vh - 68px); display: grid; grid-template-columns: minmax(0, 1fr) 260px; }
+    #canvas {
+      position: relative;
+      overflow: auto;
+      background-image: radial-gradient(#ccd6e0 0.8px, transparent 0.8px);
+      background-size: 18px 18px;
+    }
+    #diagram {
+      display: block;
+      width: 1560px;
+      height: 790px;
+      transform-origin: top left;
+    }
+    aside {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      padding: 16px;
+      overflow: auto;
+    }
+    aside h2 { margin: 0 0 10px; font-size: 14px; }
+    #details { color: var(--muted); font-size: 13px; line-height: 1.5; }
+    #details strong { color: var(--text); }
+    .legend { display: grid; gap: 8px; margin-top: 18px; font-size: 12px; color: var(--muted); }
+    .legend span { display: flex; align-items: center; gap: 8px; }
+    .swatch { width: 18px; height: 12px; border: 1px solid #8da0b2; border-radius: 3px; }
+    .lane-label { fill: #465867; font-size: 15px; font-weight: 700; }
+    .lane-name { fill: #fff; font-size: 12px; writing-mode: tb; glyph-orientation-vertical: 0; }
+    .task rect, .gateway polygon, .event circle {
+      stroke: #526878;
+      stroke-width: 2;
+      filter: drop-shadow(0 2px 2px rgba(31, 45, 61, .12));
+    }
+    .task rect { fill: var(--task); }
+    .gateway polygon { fill: var(--gateway); }
+    .event circle { fill: var(--end); }
+    .start circle { fill: #eaf7ef; }
+    .node text { fill: var(--text); font-size: 12px; text-anchor: middle; pointer-events: none; }
+    .node { cursor: pointer; }
+    .node:hover rect, .node:hover polygon, .node:hover circle { stroke: var(--accent); stroke-width: 3; }
+    .node.hidden { opacity: .12; }
+    .node.match rect, .node.match polygon, .node.match circle { stroke: #e69b00; stroke-width: 4; }
+    .flow { fill: none; stroke: #667b8d; stroke-width: 1.7; marker-end: url(#arrow); }
+    .flow-label { fill: #526878; font-size: 11px; font-weight: 600; paint-order: stroke; stroke: white; stroke-width: 4px; }
+    .annotation rect { fill: #fffdf1; stroke: #c5b878; stroke-width: 1.4; }
+    .annotation text { fill: #665d31; font-size: 11px; }
+    @media (max-width: 800px) {
+      main { grid-template-columns: 1fr; }
+      aside { display: none; }
+      input { width: 140px; }
+      .subtitle { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Operaciones de inventario</h1>
+      <div class="subtitle">Modelo BPMN - Sistema de inventario</div>
+    </div>
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Buscar actividad..." aria-label="Buscar actividad">
+      <button id="zoomOut" title="Alejar">−</button>
+      <button id="zoomIn" title="Acercar">+</button>
+      <button id="fit">Ajustar</button>
+      <a class="download" href="bpmn_operaciones_inventario_bizagi.bpmn" download>Descargar BPMN</a>
+    </div>
+  </header>
+  <main>
+    <div id="canvas">
+      <svg id="diagram" viewBox="0 0 1560 790" role="img" aria-label="Diagrama BPMN de operaciones de inventario">
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#667b8d"/>
+          </marker>
+        </defs>
+
+        <rect x="44" y="18" width="1460" height="190" fill="var(--operator)" stroke="#aebccc" stroke-width="2"/>
+        <rect x="44" y="208" width="1460" height="220" fill="var(--application)" stroke="#aebccc" stroke-width="2"/>
+        <rect x="44" y="428" width="1460" height="310" fill="var(--infrastructure)" stroke="#aebccc" stroke-width="2"/>
+        <rect x="44" y="18" width="38" height="190" fill="#557697"/>
+        <rect x="44" y="208" width="38" height="220" fill="#4f8a6a"/>
+        <rect x="44" y="428" width="38" height="310" fill="#9b7958"/>
+        <text x="63" y="113" class="lane-name" text-anchor="middle">OPERADOR</text>
+        <text x="63" y="318" class="lane-name" text-anchor="middle">APLICACION</text>
+        <text x="63" y="583" class="lane-name" text-anchor="middle">INFRAESTRUCTURA</text>
+
+        <g id="nodes"></g>
+        <g id="flows"></g>
+        <g id="annotations"></g>
+      </svg>
+    </div>
+    <aside>
+      <h2>Detalle del elemento</h2>
+      <div id="details">Seleccione una actividad, decisión o evento.</div>
+      <div class="legend">
+        <span><i class="swatch" style="background:#edf4fb"></i> Operador</span>
+        <span><i class="swatch" style="background:#edf7f1"></i> Aplicación y validaciones</span>
+        <span><i class="swatch" style="background:#f7f0e9"></i> Dominio e infraestructura</span>
+        <span><i class="swatch" style="background:#fff8df"></i> Decisión exclusiva</span>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const nodes = [
+      {id:"start", lane:"Operador", type:"start", x:110, y:90, w:44, h:44, name:"Operador inicia una operación"},
+      {id:"open", lane:"Operador", type:"task", x:190, y:77, w:150, h:70, name:"Abrir módulo de movimientos o stock"},
+      {id:"operation", lane:"Operador", type:"gateway", x:390, y:82, w:56, h:56, name:"Operación seleccionada"},
+      {id:"entry", lane:"Operador", type:"task", x:500, y:30, w:180, h:62, name:"Registrar entrada"},
+      {id:"exit", lane:"Operador", type:"task", x:500, y:105, w:180, h:62, name:"Registrar salida"},
+      {id:"transfer", lane:"Operador", type:"task", x:500, y:180, w:180, h:62, name:"Registrar transferencia"},
+      {id:"reconcile", lane:"Operador", type:"task", x:500, y:255, w:180, h:62, name:"Registrar conciliación"},
+      {id:"query", lane:"Operador", type:"task", x:500, y:330, w:180, h:62, name:"Consultar stock con filtros"},
+
+      {id:"validate", lane:"Aplicación", type:"task", x:730, y:245, w:180, h:72, name:"Validar datos"},
+      {id:"valid", lane:"Aplicación", type:"gateway", x:960, y:253, w:56, h:56, name:"¿Datos válidos?"},
+      {id:"kind", lane:"Aplicación", type:"gateway", x:1060, y:253, w:56, h:56, name:"Tipo de operación"},
+      {id:"checkExit", lane:"Aplicación", type:"task", x:1160, y:230, w:180, h:72, name:"Comprobar stock y saldo"},
+      {id:"sufficient", lane:"Aplicación", type:"gateway", x:1380, y:238, w:56, h:56, name:"¿Saldo suficiente?"},
+      {id:"checkTransfer", lane:"Aplicación", type:"task", x:1160, y:315, w:180, h:72, name:"Comprobar bodegas y secciones"},
+      {id:"queryStock", lane:"Aplicación", type:"task", x:730, y:345, w:180, h:72, name:"Ejecutar consulta"},
+      {id:"queryResult", lane:"Aplicación", type:"gateway", x:960, y:353, w:56, h:56, name:"¿Consulta exitosa?"},
+      {id:"showQuery", lane:"Aplicación", type:"task", x:1060, y:345, w:180, h:72, name:"Mostrar resultados"},
+      {id:"showError", lane:"Aplicación", type:"task", x:1260, y:345, w:180, h:72, name:"Informar el error"},
+      {id:"errorEnd", lane:"Aplicación", type:"end", x:1480, y:363, w:44, h:44, name:"Operación fallida"},
+
+      {id:"transaction", lane:"Infraestructura", type:"task", x:110, y:475, w:180, h:72, name:"Iniciar transacción MySQL"},
+      {id:"lock", lane:"Infraestructura", type:"task", x:330, y:475, w:180, h:72, name:"Bloquear activos"},
+      {id:"balances", lane:"Infraestructura", type:"task", x:550, y:475, w:180, h:72, name:"Calcular nuevos saldos"},
+      {id:"update", lane:"Infraestructura", type:"task", x:770, y:475, w:180, h:72, name:"Aplicar operación"},
+      {id:"movement", lane:"Infraestructura", type:"task", x:990, y:475, w:180, h:72, name:"Crear movimiento"},
+      {id:"details", lane:"Infraestructura", type:"task", x:1210, y:475, w:180, h:72, name:"Crear detalles y stock"},
+      {id:"persist", lane:"Infraestructura", type:"gateway", x:1430, y:483, w:56, h:56, name:"¿Persistencia completa?"},
+      {id:"commit", lane:"Infraestructura", type:"task", x:330, y:610, w:180, h:72, name:"Confirmar transacción"},
+      {id:"rollback", lane:"Infraestructura", type:"task", x:550, y:610, w:180, h:72, name:"Revertir transacción"},
+      {id:"success", lane:"Infraestructura", type:"task", x:770, y:610, w:180, h:72, name:"Mostrar confirmación"},
+      {id:"successEnd", lane:"Infraestructura", type:"end", x:990, y:624, w:44, h:44, name:"Operación completada"},
+      {id:"cancelEnd", lane:"Operador", type:"end", x:1480, y:80, w:44, h:44, name:"Operación cancelada"}
+    ];
+
+    const flows = [
+      ["start","open"], ["open","operation"],
+      ["operation","entry","Entrada"], ["operation","exit","Salida"], ["operation","transfer","Transferencia"],
+      ["operation","reconcile","Conciliación"], ["operation","query","Consulta"],
+      ["entry","validate"], ["exit","validate"], ["transfer","validate"], ["reconcile","validate"],
+      ["query","queryStock"],
+      ["validate","valid"], ["valid","kind","Sí"], ["valid","showError","No"],
+      ["kind","checkExit","Salida"], ["kind","checkTransfer","Transferencia"],
+      ["kind","transaction","Entrada"], ["kind","transaction","Conciliación"],
+      ["checkExit","sufficient"], ["sufficient","transaction","Sí"], ["sufficient","showError","No"],
+      ["checkTransfer","transaction"],
+      ["queryStock","queryResult"], ["queryResult","showQuery","Sí"], ["queryResult","showError","No"],
+      ["showQuery","successEnd"], ["showError","errorEnd"],
+      ["transaction","lock"], ["lock","balances"], ["balances","update"], ["update","movement"],
+      ["movement","details"], ["details","persist"],
+      ["persist","commit","Sí"], ["persist","rollback","No"],
+      ["commit","success"], ["success","successEnd"], ["rollback","showError"]
+    ];
+
+    function center(n) { return {x:n.x+n.w/2, y:n.y+n.h/2}; }
+    function edge(n, side) {
+      if (side === "right") return {x:n.x+n.w, y:n.y+n.h/2};
+      if (side === "left") return {x:n.x, y:n.y+n.h/2};
+      if (side === "bottom") return {x:n.x+n.w/2, y:n.y+n.h};
+      return {x:n.x+n.w/2, y:n.y};
+    }
+    function wrapName(name, maxChars) {
+      const words=name.split(" "), lines=[]; let line="";
+      words.forEach(word => {
+        if ((line+" "+word).trim().length > maxChars) { lines.push(line.trim()); line=word; }
+        else line=(line+" "+word).trim();
+      });
+      if(line) lines.push(line);
+      return lines;
+    }
+    function nodeSvg(n) {
+      const g=document.createElementNS("http://www.w3.org/2000/svg","g");
+      g.setAttribute("class","node "+n.type);
+      g.setAttribute("data-id",n.id);
+      g.setAttribute("tabindex","0");
+      g.setAttribute("role","button");
+      g.setAttribute("aria-label",n.name);
+      if(n.type==="task") {
+        g.innerHTML=`<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="8"/>`;
+      } else if(n.type==="gateway") {
+        const cx=n.x+n.w/2, cy=n.y+n.h/2;
+        g.innerHTML=`<polygon points="${cx},${n.y} ${n.x+n.w},${cy} ${cx},${n.y+n.h} ${n.x},${cy}"/>`;
+      } else {
+        g.innerHTML=`<circle cx="${n.x+n.w/2}" cy="${n.y+n.h/2}" r="${n.w/2}" stroke-width="${n.type==="start"?4:3}"/>`;
+      }
+      const c=center(n), lines=wrapName(n.name,n.type==="gateway"?13:n.w>170?24:20);
+      const text=document.createElementNS("http://www.w3.org/2000/svg","text");
+      const start=c.y-((lines.length-1)*7);
+      lines.forEach((line,i)=>{
+        const t=document.createElementNS("http://www.w3.org/2000/svg","tspan");
+        t.setAttribute("x",c.x); t.setAttribute("y",start+i*14); t.textContent=line;
+        text.appendChild(t);
+      });
+      g.appendChild(text);
+      g.addEventListener("click",()=>selectNode(n));
+      g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ") selectNode(n)});
+      return g;
+    }
+    function addFlow(fromId,toId,label) {
+      const a=nodes.find(n=>n.id===fromId), b=nodes.find(n=>n.id===toId);
+      if(!a||!b)return;
+      const ac=center(a), bc=center(b);
+      let p1,p2,d;
+      if(b.y>a.y+70) { p1=edge(a,"bottom"); p2=edge(b,"top"); d=`M ${p1.x} ${p1.y} L ${p1.x} ${p1.y+(p2.y-p1.y)/2} L ${p2.x} ${p1.y+(p2.y-p1.y)/2} L ${p2.x} ${p2.y}`; }
+      else if(b.x>a.x+100) { p1=edge(a,"right"); p2=edge(b,"left"); d=`M ${p1.x} ${p1.y} L ${(p1.x+p2.x)/2} ${p1.y} L ${(p1.x+p2.x)/2} ${p2.y} L ${p2.x} ${p2.y}`; }
+      else { p1=edge(a,"left"); p2=edge(b,"right"); d=`M ${p1.x} ${p1.y} L ${p1.x-45} ${p1.y} L ${p1.x-45} ${p2.y} L ${p2.x} ${p2.y}`; }
+      const path=document.createElementNS("http://www.w3.org/2000/svg","path");
+      path.setAttribute("d",d); path.setAttribute("class","flow");
+      document.getElementById("flows").appendChild(path);
+      if(label) {
+        const tx=(ac.x+bc.x)/2, ty=(ac.y+bc.y)/2-8;
+        const t=document.createElementNS("http://www.w3.org/2000/svg","text");
+        t.setAttribute("x",tx); t.setAttribute("y",ty); t.setAttribute("class","flow-label"); t.textContent=label;
+        document.getElementById("flows").appendChild(t);
+      }
+    }
+    function selectNode(n) {
+      document.querySelectorAll(".node").forEach(el=>el.classList.remove("match"));
+      document.querySelector(`[data-id="${n.id}"]`)?.classList.add("match");
+      document.getElementById("details").innerHTML =
+        `<strong>${n.name}</strong><br><br><b>Tipo:</b> ${n.type==="gateway"?"Decisión exclusiva":n.type==="task"?"Actividad":n.type==="start"?"Evento inicial":"Evento final"}<br><b>Carril:</b> ${n.lane}<br><b>ID BPMN:</b> ${n.id}`;
+    }
+
+    nodes.forEach(n=>document.getElementById("nodes").appendChild(nodeSvg(n)));
+    flows.forEach(f=>addFlow(f[0],f[1],f[2]));
+
+    const ann=document.getElementById("annotations");
+    ann.innerHTML=`
+      <g class="annotation"><rect x="88" y="700" width="380" height="64" rx="5"/>
+      <text x="103" y="721"><tspan x="103" dy="0">Reglas: cantidades positivas; conciliación permite cero.</tspan>
+      <tspan x="103" dy="16">No repetir producto/sección; transferencia exige bodegas distintas.</tspan></text></g>
+      <g class="annotation"><rect x="1120" y="700" width="340" height="64" rx="5"/>
+      <text x="1135" y="721"><tspan x="1135" dy="0">Atomicidad: movimiento, stock y detalles se guardan</tspan>
+      <tspan x="1135" dy="16">en una sola transacción; ante fallo, ROLLBACK.</tspan></text></g>`;
+
+    let scale=1;
+    function setScale(value) {
+      scale=Math.max(.55,Math.min(1.8,value));
+      document.getElementById("diagram").style.transform=`scale(${scale})`;
+    }
+    document.getElementById("zoomIn").onclick=()=>setScale(scale+.1);
+    document.getElementById("zoomOut").onclick=()=>setScale(scale-.1);
+    document.getElementById("fit").onclick=()=>setScale(Math.min(document.getElementById("canvas").clientWidth/1560, (document.getElementById("canvas").clientHeight)/790));
+    document.getElementById("search").addEventListener("input",e=>{
+      const term=e.target.value.trim().toLowerCase();
+      document.querySelectorAll(".node").forEach(el=>{
+        const n=nodes.find(v=>v.id===el.dataset.id);
+        el.classList.toggle("hidden",term&&!n.name.toLowerCase().includes(term));
+        el.classList.toggle("match",term&&n.name.toLowerCase().includes(term));
+      });
+    });
+  </script>
+</body>
+</html>
