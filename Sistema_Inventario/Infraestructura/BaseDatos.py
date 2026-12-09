@@ -155,7 +155,9 @@ class BaseDatos:
                 if sql.lstrip().upper().startswith(
                     ("SELECT", "SHOW", "DESCRIBE", "WITH", "EXPLAIN")
                 ):
-                    return list(cursor.fetchall())
+                    filas = list(cursor.fetchall())
+                    conexion.commit()
+                    return filas
 
                 conexion.commit()
                 return {

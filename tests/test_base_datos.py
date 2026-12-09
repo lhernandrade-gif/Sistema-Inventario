@@ -56,6 +56,12 @@ class ConexionCorrecta:
     def cursor(self) -> CursorCorrecto:
         return CursorCorrecto()
 
+    def commit(self) -> None:
+        return None
+
+    def rollback(self) -> None:
+        return None
+
 
 class ReconexionTests(unittest.TestCase):
     def test_invalida_conexion_perdida_y_reconecta_en_siguiente_operacion(self) -> None:
@@ -180,6 +186,15 @@ class TransaccionTests(unittest.TestCase):
             database="test",
         )
         self.base_datos.conexion = self.conexion
+
+    def test_cierra_la_transaccion_despues_de_consultar(self) -> None:
+        self.cursor.fetchall.return_value = [{"id": 1}]
+
+        resultado = self.base_datos.ejecutarConsulta("SELECT * FROM `t`")
+
+        self.assertEqual(resultado, [{"id": 1}])
+        self.conexion.commit.assert_called_once_with()
+        self.conexion.rollback.assert_not_called()
 
     def test_confirma_solo_despues_de_completar_la_operacion(self) -> None:
         def completar(cursor: Mock) -> str:
