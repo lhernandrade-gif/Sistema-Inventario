@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import secrets
+import string
 
 
 class Usuario:
@@ -9,6 +10,10 @@ class Usuario:
     _SCRYPT_P = 1
     _LONGITUD_SALT = 16
     _LONGITUD_HASH = 32
+    _LONGITUD_MAXIMA_NOMBRE = 20
+    _LONGITUD_MINIMA_CONTRASENA = 8
+    _LONGITUD_MAXIMA_CONTRASENA = 20
+    _SIMBOLOS_PERMITIDOS = frozenset(string.punctuation)
 
     def __init__(self, id: int, nombre: str, password_hash: str) -> None:
         self.id = id
@@ -17,19 +22,21 @@ class Usuario:
 
     @classmethod
     def crearConContrasena(cls, nombre: str, contrasena: str) -> "Usuario":
-        if not isinstance(nombre, str):
-            raise TypeError("El nombre de usuario debe ser texto")
-        nombre = nombre.strip()
-        if not nombre:
-            raise ValueError("El nombre de usuario no puede estar vacío")
-        if len(nombre) > 150:
-            raise ValueError("El nombre de usuario no puede exceder 150 caracteres")
+        nombre = cls.validarNombre(nombre)
         if not isinstance(contrasena, str):
             raise TypeError("La contraseña debe ser texto")
-        if len(contrasena) < 12:
-            raise ValueError("La contraseña debe tener al menos 12 caracteres")
-        if len(contrasena) > 1024:
-            raise ValueError("La contraseña no puede exceder 1024 caracteres")
+        if len(contrasena) < cls._LONGITUD_MINIMA_CONTRASENA:
+            raise ValueError("La contraseña debe tener al menos 8 caracteres")
+        if len(contrasena) > cls._LONGITUD_MAXIMA_CONTRASENA:
+            raise ValueError("La contraseña no puede exceder 20 caracteres")
+        if not any(caracter.isalpha() for caracter in contrasena):
+            raise ValueError("La contraseña debe incluir al menos una letra")
+        if not any(caracter.isdigit() for caracter in contrasena):
+            raise ValueError("La contraseña debe incluir al menos un número")
+        if not any(
+            caracter in cls._SIMBOLOS_PERMITIDOS for caracter in contrasena
+        ):
+            raise ValueError("La contraseña debe incluir al menos un símbolo")
 
         salt = secrets.token_bytes(cls._LONGITUD_SALT)
         digest = hashlib.scrypt(
@@ -46,8 +53,22 @@ class Usuario:
         )
         return cls(0, nombre, password_hash)
 
+    @classmethod
+    def validarNombre(cls, nombre: str) -> str:
+        if not isinstance(nombre, str):
+            raise TypeError("El nombre de usuario debe ser texto")
+        nombre = nombre.strip()
+        if not nombre:
+            raise ValueError("El nombre de usuario no puede estar vacío")
+        if len(nombre) > cls._LONGITUD_MAXIMA_NOMBRE:
+            raise ValueError("El nombre de usuario no puede exceder 20 caracteres")
+        return nombre
+
     def verificarContrasena(self, contrasena: str) -> bool:
-        if not isinstance(contrasena, str) or len(contrasena) > 1024:
+        if (
+            not isinstance(contrasena, str)
+            or len(contrasena) > self._LONGITUD_MAXIMA_CONTRASENA
+        ):
             return False
         try:
             algoritmo, n, r, p, salt_hex, digest_hex = self.password_hash.split("$")

@@ -3,7 +3,7 @@
 
 CREATE TABLE IF NOT EXISTS usuario (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    nombre VARCHAR(150) NOT NULL,
+    nombre VARCHAR(20) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uq_usuario_nombre (nombre)

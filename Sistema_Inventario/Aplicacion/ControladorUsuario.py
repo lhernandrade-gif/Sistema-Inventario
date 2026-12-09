@@ -11,8 +11,9 @@ class ControladorUsuario:
         return self.repositorio.crear(usuario)
 
     def iniciarSesion(self, nombre: str, contrasena: str) -> bool:
-        if not isinstance(nombre, str) or not nombre.strip():
-            raise ValueError("El nombre de usuario no puede estar vacío")
+        nombre = Usuario.validarNombre(nombre)
         if not isinstance(contrasena, str):
             raise TypeError("La contraseña debe ser texto")
-        return self.repositorio.iniciarSesion(nombre.strip(), contrasena)
+        if len(contrasena) > 20:
+            raise ValueError("La contraseña no puede exceder 20 caracteres")
+        return self.repositorio.iniciarSesion(nombre, contrasena)

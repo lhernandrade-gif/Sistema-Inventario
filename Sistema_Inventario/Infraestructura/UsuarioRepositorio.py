@@ -12,16 +12,17 @@ class UsuarioRepositorio(BaseRepositorio):
         return ("nombre", "password_hash")
 
     def iniciarSesion(self, nombre: str, contrasena: str) -> bool:
-        if not isinstance(nombre, str) or not nombre.strip():
-            raise ValueError("El nombre de usuario no puede estar vacío")
+        nombre = Usuario.validarNombre(nombre)
         if not isinstance(contrasena, str):
             raise TypeError("La contraseña debe ser texto")
+        if len(contrasena) > 20:
+            raise ValueError("La contraseña no puede exceder 20 caracteres")
 
         sql = (
             "SELECT `id`, `nombre`, `password_hash` FROM `usuario` "
             "WHERE `nombre` = %s LIMIT 1"
         )
-        resultado = self._ejecutarConsultaTraducida(sql, (nombre.strip(),))
+        resultado = self._ejecutarConsultaTraducida(sql, (nombre,))
         if not isinstance(resultado, list):
             raise TypeError("La consulta de inicio de sesión no devolvió filas")
         if not resultado:

@@ -118,8 +118,12 @@ class VistaInicioSesion(ttk.Frame):
         entrada_confirmar.configure(show="*")
         ttk.Label(
             formulario,
-            text="Usa al menos 12 caracteres.",
+            text=(
+                "Usuario: máximo 20 caracteres. Contraseña: 8-20 caracteres, "
+                "con letra, número y símbolo."
+            ),
             style="Muted.TLabel",
+            wraplength=340,
         ).grid(row=4, column=1, sticky="w", padx=(0, 12), pady=(0, 8))
 
         def registrar() -> None:

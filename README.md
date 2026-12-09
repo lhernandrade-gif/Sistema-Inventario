@@ -32,6 +32,14 @@ Al iniciar la aplicación, registra un usuario desde la pantalla de inicio de
 sesión. Las contraseñas se almacenan usando hashes scrypt con sal aleatoria; no
 se guardan en texto plano.
 
+Si la tabla `usuario` ya existía, `CREATE TABLE IF NOT EXISTS` no cambiará su
+definición. Para aplicar el límite de 20 caracteres al nombre en esa base,
+verifica primero que no haya nombres más largos y ejecuta:
+
+```sql
+ALTER TABLE usuario MODIFY nombre VARCHAR(20) NOT NULL;
+```
+
 Opcionalmente, puedes cargar datos de ejemplo con:
 
 ```bash
