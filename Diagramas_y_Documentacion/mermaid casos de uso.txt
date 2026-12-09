@@ -1,0 +1,177 @@
+```mermaid
+%% Caso 1: Gestión de bodegas y secciones — HU-01, HU-02, HU-03
+flowchart LR
+    jefe(["👤 Jefe / Encargado de Bodega"])
+    operario(["👤 Operario / Auxiliar de Bodega"])
+
+    subgraph sistema1["Sistema de Control de Inventario — Bodegas y Secciones"]
+        direction TB
+        registrarBodega(["Registrar bodega"])
+        consultarBodegas(["Consultar bodegas"])
+        actualizarBodega(["Actualizar bodega"])
+        desactivarBodega(["Desactivar bodega"])
+        reactivarBodega(["Reactivar bodega"])
+        validarDatosBodega(["Validar nombre y ubicación"])
+        registrarSeccion(["Registrar sección"])
+        consultarSecciones(["Consultar secciones de una bodega"])
+        seleccionarBodega(["Seleccionar bodega"])
+        actualizarSeccion(["Actualizar sección"])
+        desactivarSeccion(["Desactivar sección"])
+        reactivarSeccion(["Reactivar sección"])
+        validarBodegaActiva(["Validar que la bodega esté activa"])
+        validarStockSeccion(["Verificar que la sección no tenga stock activo"])
+    end
+
+    jefe --- registrarBodega
+    jefe --- consultarBodegas
+    jefe --- actualizarBodega
+    jefe --- desactivarBodega
+    jefe --- reactivarBodega
+    jefe --- registrarSeccion
+    jefe --- actualizarSeccion
+    jefe --- desactivarSeccion
+    jefe --- reactivarSeccion
+    operario --- consultarBodegas
+    operario --- consultarSecciones
+
+    registrarBodega -.->|&lt;&lt;include&gt;&gt;| validarDatosBodega
+    actualizarBodega -.->|&lt;&lt;include&gt;&gt;| validarDatosBodega
+    registrarSeccion -.->|&lt;&lt;include&gt;&gt;| validarBodegaActiva
+    consultarSecciones -.->|&lt;&lt;include&gt;&gt;| seleccionarBodega
+    desactivarSeccion -.->|&lt;&lt;include&gt;&gt;| validarStockSeccion
+    reactivarSeccion -.->|&lt;&lt;include&gt;&gt;| validarBodegaActiva
+```
+
+```mermaid
+%% Caso 2: Gestión de catálogo e integraciones — HU-04 a HU-08, HU-18 a HU-20
+flowchart LR
+    %% Actores externos
+    compras(["👤 Encargado de Compras y Abastecimiento"])
+    adminTI(["👤 Administrador de TI / Soporte Técnico"])
+    apiCodigo(["🌐 API externa de códigos de barras"])
+    apiMoneda(["🌐 API externa de conversión de moneda"])
+
+    %% Envolvente 1: Sistema de Control de Inventario
+    subgraph sistemaInventario["Sistema de Control de Inventario — Catálogo e Integraciones"]
+        direction TB
+        gestionarProveedor(["Administrar proveedores"])
+        registrarProducto(["Registrar producto"])
+        consultarProducto(["Consultar productos"])
+        actualizarProducto(["Actualizar producto"])
+        desactivarProducto(["Desactivar producto"])
+        validarProducto(["Validar datos y código de barras único"])
+        buscarCodigo(["Buscar producto por código de barras"])
+        consultarCatalogo(["Consultar catálogo local"])
+        consultarApiCodigo(["Consultar API de códigos de barras"])
+        asociarProveedor(["Asociar proveedor a producto"])
+        guardarCosto(["Registrar costo unitario y moneda"])
+        calcularPrecio(["Calcular precio en moneda destino"])
+        consultarCostos(["Consultar costos por proveedor"])
+        convertirMoneda(["Obtener tasa de conversión"])
+    end
+
+    %% Envolvente 2: Gestión de la Aplicación
+    subgraph sistemaGestion["Gestión de la Aplicación"]
+        direction TB
+        persistencia(["Estandarizar persistencia y consultas parametrizadas<br/>HU-18"])
+        integridad(["Garantizar integridad referencial y transacciones MySQL<br/>HU-19"])
+        resiliencia(["Manejar timeout y errores de APIs externas<br/>HU-20"])
+    end
+
+    %% Asociaciones Encargado de Compras -> Sistema de Control de Inventario
+    compras --- gestionarProveedor
+    compras --- registrarProducto
+    compras --- consultarProducto
+    compras --- actualizarProducto
+    compras --- desactivarProducto
+    compras --- buscarCodigo
+    compras --- asociarProveedor
+    compras --- calcularPrecio
+
+    %% Asociaciones APIs externas (actores secundarios)
+    consultarApiCodigo --- apiCodigo
+    convertirMoneda --- apiMoneda
+
+    %% Asociaciones Administrador de TI -> Gestión de la Aplicación
+    adminTI --- persistencia
+    adminTI --- integridad
+    adminTI --- resiliencia
+
+    %% Relaciones internas (include / extend)
+    registrarProducto -.->|&lt;&lt;include&gt;&gt;| validarProducto
+    actualizarProducto -.->|&lt;&lt;include&gt;&gt;| validarProducto
+    buscarCodigo -.->|&lt;&lt;include&gt;&gt;| consultarCatalogo
+    consultarApiCodigo -.->|&lt;&lt;extend&gt;&gt; si no existe localmente| buscarCodigo
+    asociarProveedor -.->|&lt;&lt;include&gt;&gt;| guardarCosto
+    calcularPrecio -.->|&lt;&lt;include&gt;&gt;| consultarCostos
+    calcularPrecio -.->|&lt;&lt;include&gt;&gt;| convertirMoneda
+```
+
+```mermaid
+%% Caso 3: Operación, auditoría y reportes — HU-09 a HU-17, HU-21, HU-22
+%% HU-13, HU-15, HU-21 y HU-22 deben leerse según el estado/alcance del backlog.
+flowchart LR
+    operario(["👤 Operario / Auxiliar de Bodega"])
+    encargadoLocal(["👤 Encargado de Local / Tienda"])
+    jefe(["👤 Jefe / Encargado de Bodega"])
+    adminTI(["👤 Administrador de TI / Soporte Técnico"])
+    gerente(["👤 Gerente de Operaciones / Dueño del Producto"])
+
+    subgraph sistema3["Sistema de Control de Inventario — Operación y Seguimiento"]
+        direction TB
+        accederMenu(["Acceder al menú principal<br/>HU-09"])
+        consultarStock(["Consultar existencias por producto, bodega o sección<br/>HU-12"])
+        registrarEntrada(["Registrar entrada de inventario<br/>HU-10"])
+        registrarSalida(["Registrar salida de inventario<br/>HU-11"])
+        consultarHistorial(["Consultar historial por tipo y detalle<br/>HU-13"])
+        registrarTransferencia(["Registrar transferencia entre bodegas<br/>HU-14"])
+        consultarTrazabilidad(["Consultar origen y destino de transferencia<br/>HU-15"])
+        registrarConciliacion(["Registrar conciliación<br/>HU-16"])
+        mostrarStock(["Consultar stock teórico antes del conteo<br/>HU-17"])
+        validarMovimiento(["Validar productos, bodegas y secciones"])
+        validarStock(["Validar stock suficiente"])
+        validarBodegas(["Validar que origen y destino sean distintos"])
+        actualizarExistencias(["Actualizar existencias"])
+        guardarMovimiento(["Guardar movimiento y detalles"])
+        administrarPermisos(["Administrar autenticación y permisos por rol<br/>HU-21 — Fase 2"])
+        validarPermiso(["Validar permiso para la operación<br/>HU-21 — Fase 2"])
+        generarReportes(["Generar reportes de stock y movimientos<br/>HU-22 — Fase 2 / opcional"])
+    end
+
+    operario --- accederMenu
+    operario --- consultarStock
+    operario --- registrarEntrada
+    operario --- registrarSalida
+    operario --- registrarConciliacion
+    encargadoLocal --- accederMenu
+    encargadoLocal --- consultarStock
+    jefe --- accederMenu
+    jefe --- consultarStock
+    jefe --- consultarHistorial
+    jefe --- registrarTransferencia
+    jefe --- consultarTrazabilidad
+    jefe --- registrarConciliacion
+    adminTI --- administrarPermisos
+    gerente --- generarReportes
+
+    registrarEntrada -.->|&lt;&lt;include&gt;&gt;| validarMovimiento
+    registrarEntrada -.->|&lt;&lt;include&gt;&gt;| actualizarExistencias
+    registrarEntrada -.->|&lt;&lt;include&gt;&gt;| guardarMovimiento
+    registrarSalida -.->|&lt;&lt;include&gt;&gt;| validarMovimiento
+    registrarSalida -.->|&lt;&lt;include&gt;&gt;| validarStock
+    registrarSalida -.->|&lt;&lt;include&gt;&gt;| actualizarExistencias
+    registrarSalida -.->|&lt;&lt;include&gt;&gt;| guardarMovimiento
+    registrarConciliacion -.->|&lt;&lt;include&gt;&gt;| mostrarStock
+    registrarConciliacion -.->|&lt;&lt;include&gt;&gt;| actualizarExistencias
+    registrarConciliacion -.->|&lt;&lt;include&gt;&gt;| guardarMovimiento
+    registrarTransferencia -.->|&lt;&lt;include&gt;&gt;| validarMovimiento
+    registrarTransferencia -.->|&lt;&lt;include&gt;&gt;| validarStock
+    registrarTransferencia -.->|&lt;&lt;include&gt;&gt;| validarBodegas
+    registrarTransferencia -.->|&lt;&lt;include&gt;&gt;| actualizarExistencias
+    registrarTransferencia -.->|&lt;&lt;include&gt;&gt;| guardarMovimiento
+    consultarTrazabilidad -.->|&lt;&lt;extend&gt;&gt;| consultarHistorial
+    generarReportes -.->|&lt;&lt;extend&gt;&gt;| consultarStock
+    administrarPermisos -.->|&lt;&lt;include&gt;&gt;| validarPermiso
+    registrarTransferencia -.->|&lt;&lt;include&gt;&gt;| validarPermiso
+    registrarConciliacion -.->|&lt;&lt;include&gt;&gt;| validarPermiso
+```
